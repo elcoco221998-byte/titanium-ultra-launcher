@@ -1,5 +1,8 @@
 # Titanium Ultra Launcher — Galaxy S25 Ultra Edition
 
+> **Descarga directa del APK firmado y optimizado (3.3 MB, Android 12–15+):**
+> [Descargar TitaniumUltraLauncher-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/TitaniumUltraLauncher-S25Ultra.apk)
+
 Launcher nativo de Android construido con **Kotlin**, **Jetpack Compose** y **Material 3**, diseñado especialmente para la pantalla OLED 120Hz de 6.9" y el S-Pen del **Samsung Galaxy S25 Ultra** (Android 12–15+, `targetSdk = 35`).
 
 ## Características Principales

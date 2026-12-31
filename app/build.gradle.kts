@@ -22,9 +22,26 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val ks = file("/tmp/titanium-release.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "titanium25ultra"
+                keyAlias = "titaniumultra"
+                keyPassword = "titanium25ultra"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            val releaseKs = file("/tmp/titanium-release.jks")
+            if (releaseKs.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
