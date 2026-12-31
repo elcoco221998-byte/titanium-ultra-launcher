@@ -29,6 +29,8 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode_v3")
         val GPU_SHADER = stringPreferencesKey("gpu_shader_v3")
+        val CLOCK_STYLE = stringPreferencesKey("clock_style_v4")
+        val FONT_STYLE = stringPreferencesKey("font_style_v4")
         val ICON_TINT = stringPreferencesKey("icon_tint_v3")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset_v3")
         val WALLPAPER_SCRIM = floatPreferencesKey("wallpaper_scrim")
@@ -37,6 +39,7 @@ class SettingsRepository(private val context: Context) {
         val ENABLE_PARALLAX = booleanPreferencesKey("enable_parallax")
         val ENABLE_DYNAMIC_ISLAND = booleanPreferencesKey("enable_dynamic_island")
         val ENABLE_HAPTICS = booleanPreferencesKey("enable_haptics")
+        val ENABLE_UI_SOUNDS = booleanPreferencesKey("enable_ui_sounds_v4")
         val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
         val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
         val ICON_SHAPE = stringPreferencesKey("icon_shape_v3")
@@ -70,16 +73,21 @@ class SettingsRepository(private val context: Context) {
                 ?: ThemeMode.LIQUID_TITANIUM,
             gpuShaderMode = prefs[Keys.GPU_SHADER]?.let { runCatching { GpuShaderMode.valueOf(it) }.getOrNull() }
                 ?: GpuShaderMode.QUANTUM_AURORA,
+            clockStyle = prefs[Keys.CLOCK_STYLE]?.let { runCatching { ClockStyle.valueOf(it) }.getOrNull() }
+                ?: ClockStyle.STACKED_EDITORIAL,
+            fontStyle = prefs[Keys.FONT_STYLE]?.let { runCatching { FontStylePreset.valueOf(it) }.getOrNull() }
+                ?: FontStylePreset.OUTFIT_HYPERION,
             iconTintMode = prefs[Keys.ICON_TINT]?.let { runCatching { IconTintMode.valueOf(it) }.getOrNull() }
                 ?: IconTintMode.ORIGINAL,
             accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() }
                 ?: AccentPreset.ELECTRIC_CYAN,
-            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.65f,
+            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.62f,
             enableAuroraBackground = prefs[Keys.ENABLE_AURORA] ?: true,
             enableEdgeLighting = prefs[Keys.ENABLE_EDGE_LIGHTING] ?: true,
             enable3DParallax = prefs[Keys.ENABLE_PARALLAX] ?: true,
             enableDynamicIsland = prefs[Keys.ENABLE_DYNAMIC_ISLAND] ?: true,
             enableHaptics = prefs[Keys.ENABLE_HAPTICS] ?: true,
+            enableUiSounds = prefs[Keys.ENABLE_UI_SOUNDS] ?: true,
             drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: 4).coerceIn(3, 6),
             iconSizeDp = (prefs[Keys.ICON_SIZE_DP] ?: 54).coerceIn(42, 66),
             iconShape = prefs[Keys.ICON_SHAPE]?.let { runCatching { IconShapeStyle.valueOf(it) }.getOrNull() }
@@ -126,6 +134,14 @@ class SettingsRepository(private val context: Context) {
         context.launcherDataStore.edit { it[Keys.GPU_SHADER] = mode.name }
     }
 
+    suspend fun updateClockStyle(style: ClockStyle) {
+        context.launcherDataStore.edit { it[Keys.CLOCK_STYLE] = style.name }
+    }
+
+    suspend fun updateFontStyle(style: FontStylePreset) {
+        context.launcherDataStore.edit { it[Keys.FONT_STYLE] = style.name }
+    }
+
     suspend fun updateIconTintMode(mode: IconTintMode) {
         context.launcherDataStore.edit { it[Keys.ICON_TINT] = mode.name }
     }
@@ -143,7 +159,8 @@ class SettingsRepository(private val context: Context) {
         edgeLighting: Boolean? = null,
         parallax: Boolean? = null,
         dynamicIsland: Boolean? = null,
-        haptics: Boolean? = null
+        haptics: Boolean? = null,
+        uiSounds: Boolean? = null
     ) {
         context.launcherDataStore.edit { prefs ->
             aurora?.let { prefs[Keys.ENABLE_AURORA] = it }
@@ -151,6 +168,7 @@ class SettingsRepository(private val context: Context) {
             parallax?.let { prefs[Keys.ENABLE_PARALLAX] = it }
             dynamicIsland?.let { prefs[Keys.ENABLE_DYNAMIC_ISLAND] = it }
             haptics?.let { prefs[Keys.ENABLE_HAPTICS] = it }
+            uiSounds?.let { prefs[Keys.ENABLE_UI_SOUNDS] = it }
         }
     }
 

@@ -13,13 +13,17 @@ android {
         applicationId = "com.titaniumultra.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 3
-        versionName = "3.0.0-ApexShizuku"
+        versionCode = 4
+        versionName = "4.0.0-HyperionUltra"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
+    }
+
+    androidResources {
+        noCompress += listOf("wav")
     }
 
     signingConfigs {

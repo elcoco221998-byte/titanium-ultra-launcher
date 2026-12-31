@@ -1,23 +1,18 @@
-# Titanium Ultra Launcher v3.0 — Apex Shizuku Edition (Galaxy S25 Ultra)
+# Titanium Ultra Launcher v4.0 — Hyperion Ultra Edition (Galaxy S25 Ultra)
 
-> **Descarga directa del APK Release v3.0 firmado y optimizado (Android 12–15+, `targetSdk = 35`):**
-> [Descargar TitaniumUltraLauncher-v3.0-ApexShizuku-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/TitaniumUltraLauncher-v3.0-ApexShizuku-S25Ultra.apk)
+> **Descarga directa del APK Release v4.0 firmado (~50+ MB reales con Galería 4K OLED, Audio 48kHz, Fuentes Google, Shaders GPU AGSL y Shizuku Modo Dios):**
+> [Descargar TitaniumUltraLauncher-v4.0-HyperionUltra-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/TitaniumUltraLauncher-v4.0-HyperionUltra-S25Ultra.apk)
 
-Launcher nativo de última generación con integración oficial de **Shizuku (AIDL UserService UID 2000/0)**, **Shaders GPU AGSL nativos de Android 15 (Adreno 830)**, **Widgets Android reales (`AppWidgetHost`)**, **OLED Edge Lighting**, **Dynamic Titanium Island con Pomodoro y Multimedia**, **Parallax 3D con Giroscopio**, **Menú Orbital S-Pen** y **Estudio de Fondos QHD+**.
+## Qué hace única a la v4.0 — Hyperion Ultra Edition
 
-## Novedades de v3.0 — Apex Shizuku Edition
-
-- **Integración Oficial Shizuku (Modo Dios sin Root)**:
-  - **Control de Tasa de Refresco**: `120Hz Fijo` / `Adaptativo 24–120Hz` / `60Hz Ahorro`.
-  - **Velocidad de Animaciones**: `0×` / `0.25×` / `0.5× Pro` / `1.0×`.
-  - **Densidad DPI en vivo** (`wm density`) con restauración de fábrica.
-  - **App Freezer / Debloater real**: congela (`pm disable-user`) o detiene (`am force-stop`) cualquier app desde el menú de pulsación larga o desde **Apex Shizuku Pro**.
-  - **Turbo RAM Boost**, **Captura de Pantalla directa**, **Doze Profundo** y **Terminal ADB Shizuku interactiva** integrada.
-  - **Gestos vía Shizuku**: doble toque para bloquear pantalla y deslizar para bajar notificaciones sin necesidad de Accesibilidad cuando Shizuku está autorizado.
-- **4 Shaders GPU AGSL Nativos (Android 13–15 `RuntimeShader`)**: *Quantum Fluid GPU*, *Cyber Matrix GPU*, *Molten Titanium GPU* y *Event Horizon GPU*, reaccionando en 3D al giroscopio del S25 Ultra.
-- **OLED Edge Lighting animado**: halo luminoso en los bordes de la pantalla 6.9" que se intensifica al cargar, reproducir música o usar el S-Pen.
-- **Telemetría Hardware Snapdragon en vivo**: frecuencia pico real de CPU (GHz), carga %, potencia de batería en Watts (W), temperatura (°C) y velocidad de red en tiempo real (↓/↑ KB/s).
-- **Host de Widgets Android Nativos (`AppWidgetHost`)**: añade widgets reales de Samsung, Spotify, WhatsApp o Google directamente al Hub.
-- **Dynamic Titanium Island v3**: ahora incluye **Temporizador Pomodoro en vivo**, indicador de estado Shizuku, control multimedia, CPU GHz/Watts y accesos rápidos.
-- **Conversor Instantáneo + Comandos Shizuku en Búsqueda Universal**: escribe `100 usd a mxn`, `30 c to f`, `256 gb to mb`, `150*1.16`, `>shizuku`, `>120hz`, `>ramboost`, `>turbo`, `>captura` o `>enfoque`.
-- **Estudio de Fondos QHD+ (1440×3120)** y **Filtros de Íconos** (*Originales*, *Titanio Mono*, *Cristal Acento*).
+- **Galería Ultra 4K OLED Offline (16 Fondos de Alta Resolución incluidos)**: *Quantum Nebula*, *Titanium Silk S25*, *Event Horizon*, *Cyber Tokyo HUD*, *Liquid Prism*, *Desert Gold S25*, *Aurora Borealis*, *Obsidian Halo*, *Crimson Void*, *Liquid Emerald*, *Cosmic Eclipse*, *Neon Synthwave*, *Sapphire Ice*, *Molten Copper*, *Ultraviolet Mist* y *Carbon Monolith* — aplicables en 1 toque a **Inicio**, **Bloqueo** o **Ambos**.
+- **Motor de Audio Espacial 48kHz + Mezclador Ambiente Hi-Fi**:
+  - 7 sonidos táctiles cristalinos de estudio (toque, tick A–Z, Isla Dinámica, órbita S-Pen, boost Shizuku, desbloqueo Bóveda, gong Pomodoro).
+  - 4 pistas estéreo continuas sin cortes (*Lluvia OLED*, *Espacio 432Hz*, *Binaural Alpha 10Hz*, *Brisa Nocturna*) con control de volumen y **espectro animado de 14 barras**.
+- **4 Estilos de Reloj de Lujo + 4 Tipografías Flagship Reales**:
+  - Relojes: *Editorial Gigante*, *Cronógrafo Titanio* (reloj analógico con segundero continuo), *Split Degradado* y *Cyber HUD*.
+  - Fuentes integradas: **Outfit**, **Space Grotesk**, **Orbitron** y **JetBrains Mono**.
+- **Shizuku Modo Dios + Game Turbo 1-Toque**: fuerza `120Hz` + animaciones `0.5×` + `RAM Boost` en un botón, además de **App Freezer / Debloater real**, **DPI en vivo** y **Terminal ADB**.
+- **Osciloscopio Snapdragon en Vivo**: gráfica dual animada de CPU/RAM en tiempo real + medidores circulares neón (Batería/Watts/°C, RAM, CPU GHz, Red ↓/↑ KB/s).
+- **Cajón Hyperion Inteligente**: categorías automáticas (*Todas*, *Social*, *Media*, *Juegos*, *Trabajo*, *Sistema*), carpetas con color, cuadrícula 3×–6× y riel táctil A–Z.
+- **4 Shaders GPU AGSL Android 15 + OLED Edge Lighting + Widgets Android Nativos (`AppWidgetHost`) + S-Pen Orbital Studio + Bóveda Biométrica**.

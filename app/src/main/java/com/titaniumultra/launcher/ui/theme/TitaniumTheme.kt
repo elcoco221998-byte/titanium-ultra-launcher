@@ -7,14 +7,18 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.titaniumultra.launcher.R
 import com.titaniumultra.launcher.data.AccentPreset
+import com.titaniumultra.launcher.data.FontStylePreset
 import com.titaniumultra.launcher.data.ThemeMode
 
 data class TitaniumVisualTokens(
@@ -33,7 +37,8 @@ data class TitaniumVisualTokens(
     val auroraA: Color,
     val auroraB: Color,
     val auroraC: Color,
-    val isCyberHud: Boolean
+    val isCyberHud: Boolean,
+    val displayFont: FontFamily = FontFamily.SansSerif
 )
 
 val LocalTitaniumTokens = staticCompositionLocalOf {
@@ -53,56 +58,34 @@ val LocalTitaniumTokens = staticCompositionLocalOf {
         auroraA = Color(0xFF1D4ED8),
         auroraB = Color(0xFF0EA5E9),
         auroraC = Color(0xFF7C3AED),
-        isCyberHud = false
+        isCyberHud = false,
+        displayFont = FontFamily.SansSerif
     )
 }
 
-private val HyperTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 72.sp,
-        letterSpacing = (-3.0).sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        letterSpacing = (-0.5).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        letterSpacing = 0.1.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        letterSpacing = 0.6.sp
-    )
-)
+private fun fontFamilyFor(preset: FontStylePreset): FontFamily = when (preset) {
+    FontStylePreset.OUTFIT_HYPERION -> FontFamily(Font(R.font.outfit))
+    FontStylePreset.SPACE_GROTESK -> FontFamily(Font(R.font.space_grotesk))
+    FontStylePreset.ORBITRON_CYBER -> FontFamily(Font(R.font.orbitron))
+    FontStylePreset.JETBRAINS_TECH -> FontFamily(Font(R.font.jetbrains_mono))
+}
 
 @Composable
 fun TitaniumUltraTheme(
     themeMode: ThemeMode,
     accentPreset: AccentPreset,
+    fontStyle: FontStylePreset = FontStylePreset.OUTFIT_HYPERION,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val presetAccent = Color(accentPreset.colorHex)
+    val chosenFont = remember(fontStyle) { fontFamilyFor(fontStyle) }
 
     val dynamicScheme = if (themeMode == ThemeMode.MATERIAL_YOU_GLASS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         dynamicDarkColorScheme(context)
     } else null
 
-    val tokens = when (themeMode) {
+    val baseTokens = when (themeMode) {
         ThemeMode.HYPER_NEON_CYBER -> TitaniumVisualTokens(
             scrimBaseColor = Color(0xFF020308),
             cardSurface = Color(0xB8080D18),
@@ -199,6 +182,18 @@ fun TitaniumUltraTheme(
         )
     }
 
+    val tokens = baseTokens.copy(displayFont = chosenFont)
+
+    val typography = remember(chosenFont) {
+        Typography(
+            displayLarge = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.Bold, fontSize = 72.sp, letterSpacing = (-3.0).sp),
+            headlineMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
+            titleMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+            bodyMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.Normal, fontSize = 14.sp),
+            labelMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        )
+    }
+
     val colorScheme = dynamicScheme ?: darkColorScheme(
         primary = tokens.accent,
         secondary = tokens.accentSecondary,
@@ -213,7 +208,7 @@ fun TitaniumUltraTheme(
     CompositionLocalProvider(LocalTitaniumTokens provides tokens) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = HyperTypography,
+            typography = typography,
             content = content
         )
     }

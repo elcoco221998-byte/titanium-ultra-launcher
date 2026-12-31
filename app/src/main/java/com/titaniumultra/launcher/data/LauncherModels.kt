@@ -109,17 +109,34 @@ data class PomodoroState(
         get() = String.format(java.util.Locale.US, "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
 }
 
+enum class ClockStyle(val displayName: String) {
+    STACKED_EDITORIAL("Editorial Gigante"),
+    ANALOG_CHRONO("Cronógrafo Titanio"),
+    SPLIT_GRADIENT("Split Degradado"),
+    CYBER_HUD("Cyber HUD")
+}
+
+enum class FontStylePreset(val displayName: String) {
+    OUTFIT_HYPERION("Outfit Hyperion"),
+    SPACE_GROTESK("Space Grotesk"),
+    ORBITRON_CYBER("Orbitron Futura"),
+    JETBRAINS_TECH("JetBrains Tech")
+}
+
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.LIQUID_TITANIUM,
     val gpuShaderMode: GpuShaderMode = GpuShaderMode.QUANTUM_AURORA,
+    val clockStyle: ClockStyle = ClockStyle.STACKED_EDITORIAL,
+    val fontStyle: FontStylePreset = FontStylePreset.OUTFIT_HYPERION,
     val iconTintMode: IconTintMode = IconTintMode.ORIGINAL,
     val accentPreset: AccentPreset = AccentPreset.ELECTRIC_CYAN,
-    val wallpaperScrimAlpha: Float = 0.65f,
+    val wallpaperScrimAlpha: Float = 0.62f,
     val enableAuroraBackground: Boolean = true,
     val enableEdgeLighting: Boolean = true,
     val enable3DParallax: Boolean = true,
     val enableDynamicIsland: Boolean = true,
     val enableHaptics: Boolean = true,
+    val enableUiSounds: Boolean = true,
     val drawerColumns: Int = 4,
     val iconSizeDp: Int = 54,
     val iconShape: IconShapeStyle = IconShapeStyle.GLASS_TILE,

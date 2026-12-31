@@ -11,7 +11,9 @@ import com.titaniumultra.launcher.data.AccentPreset
 import com.titaniumultra.launcher.data.AppEntry
 import com.titaniumultra.launcher.data.AppFolder
 import com.titaniumultra.launcher.data.AppRepository
+import com.titaniumultra.launcher.data.ClockStyle
 import com.titaniumultra.launcher.data.DeviceTelemetry
+import com.titaniumultra.launcher.data.FontStylePreset
 import com.titaniumultra.launcher.data.GestureAction
 import com.titaniumultra.launcher.data.GpuShaderMode
 import com.titaniumultra.launcher.data.IconShapeStyle
@@ -28,10 +30,15 @@ import com.titaniumultra.launcher.engine.UniversalSearchEngine
 import com.titaniumultra.launcher.engine.VaultCrypto
 import com.titaniumultra.launcher.shizuku.ShizukuManager
 import com.titaniumultra.launcher.shizuku.ShizukuState
+import com.titaniumultra.launcher.system.AmbientTrack
 import com.titaniumultra.launcher.system.DeviceTelemetryProvider
+import com.titaniumultra.launcher.system.SpatialAudioEngine
 import com.titaniumultra.launcher.system.TitaniumAccessibilityService
+import com.titaniumultra.launcher.system.UiSoundEffect
+import com.titaniumultra.launcher.system.UltraWallpaperItem
 import com.titaniumultra.launcher.system.WallpaperGenerator
 import com.titaniumultra.launcher.system.WallpaperPreset
+import com.titaniumultra.launcher.system.WallpaperVaultRepository
 import com.titaniumultra.launcher.system.WeatherService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -51,6 +58,7 @@ sealed interface LauncherOverlay {
     data object SPenAirMenu : LauncherOverlay
     data object SPenQuickNote : LauncherOverlay
     data object ShizukuCenter : LauncherOverlay
+    data object WallpaperGallery : LauncherOverlay
     data object PrivateVault : LauncherOverlay
     data object Settings : LauncherOverlay
 }
@@ -59,9 +67,13 @@ data class LauncherUiState(
     val settings: LauncherSettings = LauncherSettings(),
     val allApps: List<AppEntry> = emptyList(),
     val telemetry: DeviceTelemetry = DeviceTelemetry(),
+    val cpuHistory: List<Float> = listOf(0.22f, 0.25f, 0.28f, 0.24f, 0.30f, 0.26f),
+    val ramHistory: List<Float> = listOf(0.45f, 0.45f, 0.46f, 0.46f, 0.45f, 0.46f),
     val weather: WeatherSnapshot = WeatherSnapshot(),
     val shizukuState: ShizukuState = ShizukuState(),
     val pomodoro: PomodoroState = PomodoroState(),
+    val activeAmbientTrack: AmbientTrack? = null,
+    val ambientVolume: Float = 0.55f,
     val activeOverlay: LauncherOverlay = LauncherOverlay.None,
     val searchQuery: String = "",
     val searchResult: UniversalSearchResult = UniversalSearchResult(""),
@@ -138,6 +150,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val telemetryProvider = DeviceTelemetryProvider(application)
     private val weatherService = WeatherService()
     private val shizukuManager = ShizukuManager(application)
+    private val audioEngine = SpatialAudioEngine(application)
 
     private val _uiState = MutableStateFlow(LauncherUiState())
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
@@ -151,18 +164,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         observeShizuku()
         observeSettings()
         startTelemetryLoop()
-        packageReceiver = appRepo.registerPackageChangeReceiver {
-            reloadApps()
-        }
+        packageReceiver = appRepo.registerPackageChangeReceiver { reloadApps() }
     }
 
     override fun onCleared() {
         super.onCleared()
         shizukuManager.release()
+        audioEngine.release()
         pomodoroJob?.cancel()
-        packageReceiver?.let {
-            runCatching { getApplication<Application>().unregisterReceiver(it) }
-        }
+        packageReceiver?.let { runCatching { getApplication<Application>().unregisterReceiver(it) } }
     }
 
     private fun observeShizuku() {
@@ -187,9 +197,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         searchResult = UniversalSearchEngine.search(state.searchQuery, visible)
                     )
                 }
-                if (_uiState.value.allApps.isEmpty()) {
-                    reloadApps()
-                }
+                if (_uiState.value.allApps.isEmpty()) reloadApps()
                 if (lastLoadedWeatherCity != settings.weatherCity) {
                     lastLoadedWeatherCity = settings.weatherCity
                     refreshWeather(settings.weatherCity)
@@ -216,9 +224,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun startTelemetryLoop() {
         viewModelScope.launch {
             while (isActive) {
-                val snapshot = telemetryProvider.readTelemetry()
-                _uiState.update { it.copy(telemetry = snapshot) }
-                delay(2500L)
+                val snap = telemetryProvider.readTelemetry()
+                val cpuNorm = (snap.cpuLoadPercent / 100f).coerceIn(0.05f, 1f)
+                val ramNorm = (snap.ramUsedGb / snap.ramTotalGb.coerceAtLeast(1f)).coerceIn(0.05f, 1f)
+                _uiState.update { st ->
+                    st.copy(
+                        telemetry = snap,
+                        cpuHistory = (st.cpuHistory + cpuNorm).takeLast(24),
+                        ramHistory = (st.ramHistory + ramNorm).takeLast(24)
+                    )
+                }
+                delay(2200L)
             }
         }
     }
@@ -229,9 +245,37 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Live Focus Pomodoro in Dynamic Island ---
+    fun playSound(effect: UiSoundEffect) {
+        audioEngine.playSfx(effect, _uiState.value.settings.enableUiSounds)
+    }
+
+    // --- Ambient Focus Soundscapes ---
+    fun toggleAmbientTrack(track: AmbientTrack) {
+        haptic(false)
+        playSound(UiSoundEffect.ISLAND_CHIME)
+        val active = audioEngine.toggleAmbient(track)
+        _uiState.update { it.copy(activeAmbientTrack = active) }
+        showBanner(if (active != null) "Sonido ambiente: ${active.title}" else "Sonido ambiente detenido")
+    }
+
+    fun setAmbientVolume(vol: Float) {
+        audioEngine.setAmbientVolume(vol)
+        _uiState.update { it.copy(ambientVolume = vol) }
+    }
+
+    // --- 4K Bundled Wallpaper Gallery ---
+    fun applyBundledWallpaper(item: UltraWallpaperItem, flags: Int) = viewModelScope.launch {
+        haptic(true)
+        playSound(UiSoundEffect.ISLAND_CHIME)
+        showBanner("Aplicando ${item.title}...")
+        val res = WallpaperVaultRepository.applyWallpaper(getApplication(), item, flags)
+        showBanner(if (res.isSuccess) "Fondo 4K \"${item.title}\" aplicado" else "No se pudo aplicar el fondo")
+    }
+
+    // --- Live Focus Pomodoro ---
     fun togglePomodoro() {
         haptic(true)
+        playSound(UiSoundEffect.ISLAND_CHIME)
         val current = _uiState.value.pomodoro
         if (current.isRunning) {
             pomodoroJob?.cancel()
@@ -250,6 +294,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (_uiState.value.pomodoro.remainingSeconds == 0) {
                     haptic(true)
+                    playSound(UiSoundEffect.ZEN_GONG)
                     showBanner("¡Sesión de enfoque completada!")
                 }
             }
@@ -257,15 +302,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun resetPomodoro(minutes: Int = 25) {
-        pomodoroJob?.cancel()
-        val secs = minutes * 60
-        _uiState.update {
-            it.copy(pomodoro = PomodoroState(isRunning = false, remainingSeconds = secs, totalSeconds = secs))
-        }
-    }
-
-    // --- Shizuku God-Mode Actions ---
+    // --- Shizuku God-Mode + Game Turbo ---
     fun refreshShizuku() {
         shizukuManager.refreshState()
         if (_uiState.value.shizukuState.isReady) {
@@ -275,31 +312,46 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun requestShizukuPermission() {
         haptic(true)
+        playSound(UiSoundEffect.SHIZUKU_BOOST)
         shizukuManager.requestPermission()
     }
 
     fun openShizukuApp() = telemetryProvider.openShizukuApp()
 
-    fun shizukuSetRefreshRate(mode: String) = viewModelScope.launch {
+    fun shizukuGameTurbo() = viewModelScope.launch {
         haptic(true)
+        playSound(UiSoundEffect.SHIZUKU_BOOST)
+        val res = shizukuManager.exec(
+            "settings put system peak_refresh_rate 120.0 && " +
+                "settings put system min_refresh_rate 120.0 && " +
+                "settings put global window_animation_scale 0.5 && " +
+                "settings put global transition_animation_scale 0.5 && " +
+                "settings put global animator_duration_scale 0.5 && " +
+                "am kill-all && pm trim-caches 512M && echo 'GAME TURBO S25 ACTIVADO (120Hz + 0.5x + RAM)'"
+        )
+        showBanner(res.getOrElse { "Autoriza Shizuku para activar Game Turbo" })
+    }
+
+    fun shizukuSetRefreshRate(mode: String) = viewModelScope.launch {
+        haptic(true); playSound(UiSoundEffect.SHIZUKU_BOOST)
         val res = shizukuManager.setRefreshRate(mode)
         showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
     }
 
     fun shizukuSetAnimScale(scale: Float) = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TAP)
         val res = shizukuManager.setAnimationScale(scale)
         showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
     }
 
     fun shizukuSetDensity(dpi: Int?) = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TAP)
         val res = shizukuManager.setDensity(dpi)
         showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
     }
 
     fun shizukuRamBoost() = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.SHIZUKU_BOOST)
         val res = shizukuManager.turboRamBoost()
         showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
     }
@@ -313,85 +365,76 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun shizukuForceDoze() = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.SHIZUKU_BOOST)
         val res = shizukuManager.forceDoze()
         showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
     }
 
     fun shizukuFreezeApp(packageName: String) = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.SHIZUKU_BOOST)
         val res = shizukuManager.freezeApp(packageName)
         dismissAppContextMenu()
         if (res.isSuccess) {
             reloadApps()
             showBanner("App congelada vía Shizuku")
-        } else {
-            showBanner("Autoriza Shizuku para congelar apps")
-        }
+        } else showBanner("Autoriza Shizuku para congelar apps")
     }
 
     fun shizukuUnfreezeApp(packageName: String) = viewModelScope.launch {
-        haptic(false)
+        haptic(false); playSound(UiSoundEffect.TAP)
         val res = shizukuManager.unfreezeApp(packageName)
         if (res.isSuccess) {
             reloadApps()
             showBanner("App descongelada")
-        } else {
-            showBanner("Error al descongelar")
-        }
+        } else showBanner("Error al descongelar")
     }
 
     fun shizukuForceStopApp(packageName: String) = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TAP)
         val res = shizukuManager.forceStopApp(packageName)
         dismissAppContextMenu()
         showBanner(if (res.isSuccess) "Proceso detenido vía Shizuku" else "Autoriza Shizuku primero")
     }
 
     fun shizukuExecCommand(cmd: String) = viewModelScope.launch {
-        haptic(false)
+        haptic(false); playSound(UiSoundEffect.TICK)
         val res = shizukuManager.exec(cmd)
         if (res.isFailure) showBanner("Conecta Shizuku para ejecutar comandos")
     }
 
     fun shizukuClearTerminal() = shizukuManager.clearTerminal()
 
-    // --- Procedural QHD+ Wallpaper Studio ---
     fun applyWallpaperPreset(preset: WallpaperPreset) = viewModelScope.launch {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.ISLAND_CHIME)
         showBanner("Generando fondo QHD+ ${preset.title}...")
         val res = WallpaperGenerator.applyProceduralWallpaper(getApplication(), preset)
-        showBanner(if (res.isSuccess) "Fondo ${preset.title} aplicado en tu S25 Ultra" else "No se pudo aplicar el fondo")
+        showBanner(if (res.isSuccess) "Fondo ${preset.title} aplicado" else "No se pudo aplicar el fondo")
     }
 
-    // --- Hosted Android AppWidgets ---
     fun addHostedWidgetId(widgetId: Int) = viewModelScope.launch {
-        val updated = (_uiState.value.settings.hostedWidgetIds + widgetId).distinct()
-        settingsRepo.saveHostedWidgetIds(updated)
+        settingsRepo.saveHostedWidgetIds((_uiState.value.settings.hostedWidgetIds + widgetId).distinct())
         showBanner("Widget Android agregado al Hub")
     }
 
     fun removeHostedWidgetId(widgetId: Int) = viewModelScope.launch {
-        val updated = _uiState.value.settings.hostedWidgetIds.filterNot { it == widgetId }
-        settingsRepo.saveHostedWidgetIds(updated)
+        settingsRepo.saveHostedWidgetIds(_uiState.value.settings.hostedWidgetIds.filterNot { it == widgetId })
         showBanner("Widget eliminado")
     }
 
-    // --- Media ---
     fun mediaPlayPause() {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TAP)
         telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         _uiState.update { it.copy(telemetry = it.telemetry.copy(isMusicPlaying = !it.telemetry.isMusicPlaying)) }
     }
 
     fun mediaNext() {
-        haptic(false)
+        haptic(false); playSound(UiSoundEffect.TICK)
         telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
         showBanner("Siguiente pista")
     }
 
     fun mediaPrevious() {
-        haptic(false)
+        haptic(false); playSound(UiSoundEffect.TICK)
         telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         showBanner("Pista anterior")
     }
@@ -405,7 +448,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openOverlay(overlay: LauncherOverlay) {
         haptic(false)
-        if (overlay == LauncherOverlay.ShizukuCenter) refreshShizuku()
+        when (overlay) {
+            LauncherOverlay.SPenAirMenu -> playSound(UiSoundEffect.ORBITAL_BLOOM)
+            LauncherOverlay.ShizukuCenter -> { playSound(UiSoundEffect.SHIZUKU_BOOST); refreshShizuku() }
+            else -> playSound(UiSoundEffect.TAP)
+        }
         _uiState.update { state ->
             val shouldLockVault = overlay != LauncherOverlay.PrivateVault
             state.copy(
@@ -414,9 +461,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 searchQuery = if (overlay == LauncherOverlay.UniversalSearch) "" else state.searchQuery,
                 searchResult = if (overlay == LauncherOverlay.UniversalSearch) {
                     UniversalSearchEngine.search("", state.visibleApps)
-                } else {
-                    state.searchResult
-                },
+                } else state.searchResult,
                 openedFolderId = null
             )
         }
@@ -435,9 +480,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onSPenDetected(detected: Boolean) {
-        if (_uiState.value.isSPenDetected != detected) {
-            _uiState.update { it.copy(isSPenDetected = detected) }
-        }
+        if (_uiState.value.isSPenDetected != detected) _uiState.update { it.copy(isSPenDetected = detected) }
     }
 
     fun updateSearchQuery(query: String) {
@@ -450,35 +493,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchApp(app: AppEntry) {
-        haptic(false)
+        haptic(false); playSound(UiSoundEffect.TAP)
         val launched = appRepo.launchApp(app)
         if (launched) {
             viewModelScope.launch { settingsRepo.incrementLaunchCount(app.packageName) }
             closeOverlays()
-        } else {
-            showBanner("No se pudo abrir ${app.label}")
-        }
+        } else showBanner("No se pudo abrir ${app.label}")
     }
 
     fun openAppContextMenu(app: AppEntry) {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TICK)
         _uiState.update { it.copy(selectedAppForMenu = app) }
     }
 
-    fun dismissAppContextMenu() {
-        _uiState.update { it.copy(selectedAppForMenu = null) }
-    }
+    fun dismissAppContextMenu() { _uiState.update { it.copy(selectedAppForMenu = null) } }
 
     fun toggleFavorite(packageName: String) {
         viewModelScope.launch {
             val current = _uiState.value.favoriteApps.map { it.packageName }.toMutableList()
-            val added = if (packageName in current) {
-                current.remove(packageName)
-                false
-            } else {
-                current.add(packageName)
-                true
-            }
+            val added = if (packageName in current) { current.remove(packageName); false } else { current.add(packageName); true }
             settingsRepo.saveFavorites(current)
             dismissAppContextMenu()
             showBanner(if (added) "Fijada en inicio" else "Quitada de inicio")
@@ -488,35 +521,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun toggleHiddenInVault(packageName: String) {
         viewModelScope.launch {
             val hidden = _uiState.value.settings.hiddenPackages.toMutableSet()
-            val nowHidden = if (packageName in hidden) {
-                hidden.remove(packageName)
-                false
-            } else {
-                hidden.add(packageName)
-                true
-            }
+            val nowHidden = if (packageName in hidden) { hidden.remove(packageName); false } else { hidden.add(packageName); true }
             settingsRepo.saveHiddenPackages(hidden)
-            if (nowHidden) {
-                settingsRepo.saveFavorites(_uiState.value.settings.favoritePackages.filterNot { it == packageName })
-            }
+            if (nowHidden) settingsRepo.saveFavorites(_uiState.value.settings.favoritePackages.filterNot { it == packageName })
             dismissAppContextMenu()
             showBanner(if (nowHidden) "App oculta en Bóveda Privada" else "App restaurada al cajón")
         }
     }
 
-    fun openAppInfo(packageName: String) {
-        dismissAppContextMenu()
-        appRepo.openAppInfo(packageName)
-    }
-
-    fun uninstallApp(packageName: String) {
-        dismissAppContextMenu()
-        appRepo.uninstallApp(packageName)
-    }
-
-    fun openFolder(folderId: String?) {
-        _uiState.update { it.copy(openedFolderId = folderId) }
-    }
+    fun openAppInfo(packageName: String) { dismissAppContextMenu(); appRepo.openAppInfo(packageName) }
+    fun uninstallApp(packageName: String) { dismissAppContextMenu(); appRepo.uninstallApp(packageName) }
+    fun openFolder(folderId: String?) { _uiState.update { it.copy(openedFolderId = folderId) } }
 
     fun createFolder(name: String, accentHex: Long) {
         val trimmed = name.trim()
@@ -553,31 +568,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            val note = QuickNote(UUID.randomUUID().toString(), trimmed, System.currentTimeMillis())
-            settingsRepo.saveNotes(listOf(note) + _uiState.value.settings.notes)
+            settingsRepo.saveNotes(listOf(QuickNote(UUID.randomUUID().toString(), trimmed, System.currentTimeMillis())) + _uiState.value.settings.notes)
         }
     }
 
-    fun deleteQuickNote(noteId: String) {
-        viewModelScope.launch {
-            settingsRepo.saveNotes(_uiState.value.settings.notes.filterNot { it.id == noteId })
-        }
+    fun deleteQuickNote(noteId: String) = viewModelScope.launch {
+        settingsRepo.saveNotes(_uiState.value.settings.notes.filterNot { it.id == noteId })
     }
 
-    fun togglePinNote(noteId: String) {
-        viewModelScope.launch {
-            val updated = _uiState.value.settings.notes.map {
-                if (it.id == noteId) it.copy(pinned = !it.pinned) else it
-            }.sortedByDescending { it.pinned }
-            settingsRepo.saveNotes(updated)
-        }
+    fun togglePinNote(noteId: String) = viewModelScope.launch {
+        settingsRepo.saveNotes(_uiState.value.settings.notes.map { if (it.id == noteId) it.copy(pinned = !it.pinned) else it }.sortedByDescending { it.pinned })
     }
 
-    fun saveSketchStrokes(strokes: List<SketchStroke>) {
-        viewModelScope.launch { settingsRepo.saveSketchStrokes(strokes) }
-    }
+    fun saveSketchStrokes(strokes: List<SketchStroke>) = viewModelScope.launch { settingsRepo.saveSketchStrokes(strokes) }
 
-    fun markVaultUnlocked() { _uiState.update { it.copy(isVaultUnlocked = true) } }
+    fun markVaultUnlocked() {
+        playSound(UiSoundEffect.VAULT_UNLOCK)
+        _uiState.update { it.copy(isVaultUnlocked = true) }
+    }
 
     fun verifyVaultPin(pin: String): Boolean {
         val s = _uiState.value.settings
@@ -588,18 +596,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setVaultPin(pin: String) {
         if (pin.length < 4) return
-        viewModelScope.launch {
-            settingsRepo.setVaultPin(pin)
-            showBanner("PIN de Bóveda Privada guardado")
-        }
+        viewModelScope.launch { settingsRepo.setVaultPin(pin); showBanner("PIN guardado") }
     }
 
-    fun setBiometricVaultEnabled(enabled: Boolean) = viewModelScope.launch {
-        settingsRepo.updateBiometricVaultEnabled(enabled)
-    }
+    fun setBiometricVaultEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepo.updateBiometricVaultEnabled(enabled) }
 
     fun toggleFlashlight() {
-        haptic(true)
+        haptic(true); playSound(UiSoundEffect.TAP)
         val isOn = telemetryProvider.toggleFlashlight()
         _uiState.update { it.copy(telemetry = it.telemetry.copy(isFlashlightOn = isOn)) }
         showBanner(if (isOn) "Linterna LED encendida" else "Linterna apagada")
@@ -612,14 +615,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openBluetoothSettings() = telemetryProvider.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
     fun openDisplaySettings() = telemetryProvider.openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
     fun openHomeLauncherSettings() = telemetryProvider.openHomeLauncherSettings()
-    fun openAccessibilitySettings() {
-        _uiState.update { it.copy(showAccessibilityPrompt = false) }
-        telemetryProvider.openAccessibilitySettings()
-    }
-
-    fun dismissAccessibilityPrompt() {
-        _uiState.update { it.copy(showAccessibilityPrompt = false) }
-    }
+    fun openAccessibilitySettings() { _uiState.update { it.copy(showAccessibilityPrompt = false) }; telemetryProvider.openAccessibilitySettings() }
+    fun dismissAccessibilityPrompt() { _uiState.update { it.copy(showAccessibilityPrompt = false) } }
 
     fun openWebSearch(query: String, engine: String = "google") {
         val encoded = Uri.encode(query)
@@ -633,7 +630,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun executeGesture(action: GestureAction) {
-        if (action != GestureAction.NONE) haptic(false)
+        if (action != GestureAction.NONE) { haptic(false); playSound(UiSoundEffect.TICK) }
         when (action) {
             GestureAction.NONE -> Unit
             GestureAction.OPEN_DRAWER -> openOverlay(LauncherOverlay.AppDrawer)
@@ -646,26 +643,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             GestureAction.OPEN_CAMERA -> openCamera()
             GestureAction.LOCK_SCREEN -> {
                 viewModelScope.launch {
-                    val lockedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.lockScreenViaShizuku()
-                    if (!lockedViaShizuku && !TitaniumAccessibilityService.lockScreen()) {
-                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
-                    }
+                    val ok = _uiState.value.shizukuState.isReady && shizukuManager.lockScreenViaShizuku()
+                    if (!ok && !TitaniumAccessibilityService.lockScreen()) _uiState.update { it.copy(showAccessibilityPrompt = true) }
                 }
             }
             GestureAction.NOTIFICATIONS -> {
                 viewModelScope.launch {
-                    val expandedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.expandNotificationsViaShizuku()
-                    if (!expandedViaShizuku && !TitaniumAccessibilityService.openNotifications()) {
-                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
-                    }
+                    val ok = _uiState.value.shizukuState.isReady && shizukuManager.expandNotificationsViaShizuku()
+                    if (!ok && !TitaniumAccessibilityService.openNotifications()) _uiState.update { it.copy(showAccessibilityPrompt = true) }
                 }
             }
             GestureAction.QUICK_SETTINGS -> {
                 viewModelScope.launch {
-                    val expandedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.expandQuickSettingsViaShizuku()
-                    if (!expandedViaShizuku && !TitaniumAccessibilityService.openQuickSettings()) {
-                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
-                    }
+                    val ok = _uiState.value.shizukuState.isReady && shizukuManager.expandQuickSettingsViaShizuku()
+                    if (!ok && !TitaniumAccessibilityService.openQuickSettings()) _uiState.update { it.copy(showAccessibilityPrompt = true) }
                 }
             }
         }
@@ -677,7 +668,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             "ramboost" -> { closeOverlays(); shizukuRamBoost() }
             "hz120" -> { closeOverlays(); shizukuSetRefreshRate("120hz") }
             "hz60" -> { closeOverlays(); shizukuSetRefreshRate("60hz") }
-            "turbo" -> { closeOverlays(); shizukuSetAnimScale(0.5f) }
+            "turbo" -> { closeOverlays(); shizukuGameTurbo() }
             "screenshot" -> shizukuCaptureScreenshot()
             "focus" -> { closeOverlays(); togglePomodoro() }
             "flashlight" -> toggleFlashlight()
@@ -699,6 +690,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun updateThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsRepo.updateThemeMode(mode) }
     fun updateGpuShaderMode(mode: GpuShaderMode) = viewModelScope.launch { settingsRepo.updateGpuShaderMode(mode) }
+    fun updateClockStyle(style: ClockStyle) = viewModelScope.launch { settingsRepo.updateClockStyle(style) }
+    fun updateFontStyle(style: FontStylePreset) = viewModelScope.launch { settingsRepo.updateFontStyle(style) }
     fun updateIconTintMode(mode: IconTintMode) = viewModelScope.launch { settingsRepo.updateIconTintMode(mode) }
     fun updateAccentPreset(preset: AccentPreset) = viewModelScope.launch { settingsRepo.updateAccentPreset(preset) }
     fun updateWallpaperScrim(alpha: Float) = viewModelScope.launch { settingsRepo.updateWallpaperScrim(alpha) }
@@ -708,9 +701,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         edgeLighting: Boolean? = null,
         parallax: Boolean? = null,
         dynamicIsland: Boolean? = null,
-        haptics: Boolean? = null
+        haptics: Boolean? = null,
+        uiSounds: Boolean? = null
     ) = viewModelScope.launch {
-        settingsRepo.updateDynamicEffects(aurora, edgeLighting, parallax, dynamicIsland, haptics)
+        settingsRepo.updateDynamicEffects(aurora, edgeLighting, parallax, dynamicIsland, haptics, uiSounds)
     }
 
     fun updateDrawerColumns(cols: Int) = viewModelScope.launch { settingsRepo.updateDrawerColumns(cols) }
@@ -719,25 +713,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun updateShowAppLabels(show: Boolean) = viewModelScope.launch { settingsRepo.updateShowAppLabels(show) }
     fun updateUse24HourClock(use24h: Boolean) = viewModelScope.launch { settingsRepo.updateUse24HourClock(use24h) }
     fun updateWeatherCity(city: String) = viewModelScope.launch { settingsRepo.updateWeatherCity(city) }
-
-    fun updateWidgetVisibility(
-        telemetry: Boolean? = null,
-        weather: Boolean? = null,
-        calendar: Boolean? = null,
-        quickControls: Boolean? = null,
-        sPenPill: Boolean? = null
-    ) = viewModelScope.launch {
-        settingsRepo.updateWidgetVisibility(telemetry, weather, calendar, quickControls, sPenPill)
-    }
-
-    fun updateGestures(
-        doubleTap: GestureAction? = null,
-        swipeDown: GestureAction? = null,
-        swipeLeft: GestureAction? = null,
-        swipeRight: GestureAction? = null
-    ) = viewModelScope.launch {
-        settingsRepo.updateGestures(doubleTap, swipeDown, swipeLeft, swipeRight)
-    }
+    fun updateWidgetVisibility(telemetry: Boolean? = null, weather: Boolean? = null, calendar: Boolean? = null, quickControls: Boolean? = null, sPenPill: Boolean? = null) =
+        viewModelScope.launch { settingsRepo.updateWidgetVisibility(telemetry, weather, calendar, quickControls, sPenPill) }
+    fun updateGestures(doubleTap: GestureAction? = null, swipeDown: GestureAction? = null, swipeLeft: GestureAction? = null, swipeRight: GestureAction? = null) =
+        viewModelScope.launch { settingsRepo.updateGestures(doubleTap, swipeDown, swipeLeft, swipeRight) }
 
     fun showBanner(message: String) {
         viewModelScope.launch {

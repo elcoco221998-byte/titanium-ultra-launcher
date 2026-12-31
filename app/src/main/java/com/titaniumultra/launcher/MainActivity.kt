@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.titaniumultra.launcher.system.BiometricHelper
+import com.titaniumultra.launcher.system.UiSoundEffect
 import com.titaniumultra.launcher.ui.components.AccessibilityPermissionDialog
 import com.titaniumultra.launcher.ui.components.AppContextMenuDialog
 import com.titaniumultra.launcher.ui.screens.AppDrawerOverlay
@@ -49,6 +50,7 @@ import com.titaniumultra.launcher.ui.screens.SPenQuickNoteOverlay
 import com.titaniumultra.launcher.ui.screens.SettingsOverlay
 import com.titaniumultra.launcher.ui.screens.ShizukuControlCenterOverlay
 import com.titaniumultra.launcher.ui.screens.UniversalSearchOverlay
+import com.titaniumultra.launcher.ui.screens.WallpaperGalleryOverlay
 import com.titaniumultra.launcher.ui.theme.LocalTitaniumTokens
 import com.titaniumultra.launcher.ui.theme.TitaniumUltraTheme
 import com.titaniumultra.launcher.viewmodel.LauncherOverlay
@@ -111,7 +113,8 @@ class MainActivity : FragmentActivity() {
 
             TitaniumUltraTheme(
                 themeMode = uiState.settings.themeMode,
-                accentPreset = uiState.settings.accentPreset
+                accentPreset = uiState.settings.accentPreset,
+                fontStyle = uiState.settings.fontStyle
             ) {
                 TitaniumLauncherRoot(
                     activity = this,
@@ -217,6 +220,9 @@ private fun TitaniumLauncherRoot(
             onExecuteGesture = viewModel::executeGesture,
             onToggleFlashlight = viewModel::toggleFlashlight,
             onTogglePomodoro = viewModel::togglePomodoro,
+            onShizukuGameTurbo = viewModel::shizukuGameTurbo,
+            onToggleAmbient = viewModel::toggleAmbientTrack,
+            onAmbientVolumeChange = viewModel::setAmbientVolume,
             onRefreshWeather = { viewModel.refreshWeather() },
             onOpenCalendar = viewModel::openCalendar,
             onOpenClock = viewModel::openClock,
@@ -243,7 +249,7 @@ private fun TitaniumLauncherRoot(
                 onOpenFolder = viewModel::openFolder,
                 onOpenVault = { viewModel.openOverlay(LauncherOverlay.PrivateVault) },
                 onOpenSettings = { viewModel.openOverlay(LauncherOverlay.Settings) },
-                onScrubTick = { viewModel.haptic(false) },
+                onScrubTick = { viewModel.haptic(false); viewModel.playSound(UiSoundEffect.TICK) },
                 onClose = viewModel::closeOverlays
             )
         }
@@ -321,6 +327,17 @@ private fun TitaniumLauncherRoot(
         }
 
         AnimatedVisibility(
+            visible = uiState.activeOverlay == LauncherOverlay.WallpaperGallery,
+            enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it / 3 }) + fadeOut()
+        ) {
+            WallpaperGalleryOverlay(
+                onApplyWallpaper = viewModel::applyBundledWallpaper,
+                onClose = viewModel::closeOverlays
+            )
+        }
+
+        AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.PrivateVault,
             enter = fadeIn(),
             exit = fadeOut()
@@ -354,6 +371,8 @@ private fun TitaniumLauncherRoot(
                 shizukuReady = uiState.shizukuState.isReady,
                 onUpdateTheme = viewModel::updateThemeMode,
                 onUpdateGpuShader = viewModel::updateGpuShaderMode,
+                onUpdateClockStyle = viewModel::updateClockStyle,
+                onUpdateFontStyle = viewModel::updateFontStyle,
                 onUpdateIconTint = viewModel::updateIconTintMode,
                 onUpdateAccent = viewModel::updateAccentPreset,
                 onUpdateScrim = viewModel::updateWallpaperScrim,
@@ -367,7 +386,7 @@ private fun TitaniumLauncherRoot(
                 onUpdateWeatherCity = viewModel::updateWeatherCity,
                 onUpdateGestures = viewModel::updateGestures,
                 onUpdateBiometricVault = viewModel::setBiometricVaultEnabled,
-                onApplyWallpaperPreset = viewModel::applyWallpaperPreset,
+                onOpenWallpaperGallery = { viewModel.openOverlay(LauncherOverlay.WallpaperGallery) },
                 onOpenShizukuCenter = { viewModel.openOverlay(LauncherOverlay.ShizukuCenter) },
                 onOpenHomeSettings = viewModel::openHomeLauncherSettings,
                 onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,

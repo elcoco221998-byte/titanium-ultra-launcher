@@ -98,17 +98,19 @@ fun AppDrawerOverlay(
     val gridState = rememberLazyGridState()
 
     var filterQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(com.titaniumultra.launcher.engine.SmartAppCategory.ALL) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
     var railHeightPx by remember { mutableStateOf(1) }
 
     val openedFolder = settings.folders.firstOrNull { it.id == uiState.openedFolderId }
 
-    val displayedApps = remember(uiState.visibleApps, filterQuery, openedFolder) {
-        val base = if (openedFolder != null) {
-            uiState.visibleApps.filter { it.packageName in openedFolder.packageNames }
-        } else {
-            uiState.visibleApps
+    val displayedApps = remember(uiState.visibleApps, filterQuery, openedFolder, selectedCategory) {
+        val base = when {
+            openedFolder != null -> uiState.visibleApps.filter { it.packageName in openedFolder.packageNames }
+            selectedCategory != com.titaniumultra.launcher.engine.SmartAppCategory.ALL ->
+                uiState.visibleApps.filter { com.titaniumultra.launcher.engine.AppCategorizer.categorize(it) == selectedCategory }
+            else -> uiState.visibleApps
         }
         val q = filterQuery.trim().lowercase()
         if (q.isEmpty()) base else base.filter { it.label.lowercase().contains(q) }
@@ -137,7 +139,7 @@ fun AppDrawerOverlay(
             ) {
                 Column {
                     Text(
-                        text = openedFolder?.name ?: "Cajón Ultra",
+                        text = openedFolder?.name ?: "Cajón Hyperion",
                         color = tokens.textPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold
@@ -146,7 +148,7 @@ fun AppDrawerOverlay(
                         text = if (openedFolder != null) {
                             "${displayedApps.size} apps en carpeta"
                         } else {
-                            "${uiState.visibleApps.size} apps · Cuadrícula ${settings.drawerColumns}× · A–Z táctil"
+                            "${displayedApps.size} apps · ${selectedCategory.displayName} · ${settings.drawerColumns}×"
                         },
                         color = tokens.textSecondary,
                         fontSize = 11.sp
@@ -178,20 +180,31 @@ fun AppDrawerOverlay(
                 }
             }
 
-            // Folder filter strip
-            if (settings.folders.isNotEmpty() || openedFolder != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        DrawerFolderChip("Todas", tokens.accent, openedFolder == null) { onOpenFolder(null) }
+            // Smart Categories + User Folders filter strip
+            Spacer(modifier = Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(com.titaniumultra.launcher.engine.SmartAppCategory.entries) { cat ->
+                    val isSel = openedFolder == null && selectedCategory == cat
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (isSel) tokens.accent.copy(alpha = 0.24f) else tokens.cardSurface)
+                            .border(if (isSel) 1.dp else 0.75.dp, if (isSel) tokens.accent else tokens.cardBorder, RoundedCornerShape(18.dp))
+                            .clickable {
+                                onOpenFolder(null)
+                                selectedCategory = cat
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(cat.displayName, color = if (isSel) tokens.textPrimary else tokens.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    items(settings.folders, key = { it.id }) { folder ->
-                        DrawerFolderChip(
-                            label = "${folder.name} (${folder.packageNames.size})",
-                            accent = Color(folder.accentHex),
-                            selected = openedFolder?.id == folder.id
-                        ) { onOpenFolder(folder.id) }
-                    }
+                }
+                items(settings.folders, key = { it.id }) { folder ->
+                    DrawerFolderChip(
+                        label = "${folder.name} (${folder.packageNames.size})",
+                        accent = Color(folder.accentHex),
+                        selected = openedFolder?.id == folder.id
+                    ) { onOpenFolder(folder.id) }
                 }
             }
 
