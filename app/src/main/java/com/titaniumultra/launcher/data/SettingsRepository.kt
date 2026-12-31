@@ -1,0 +1,216 @@
+package com.titaniumultra.launcher.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.titaniumultra.launcher.engine.VaultCrypto
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "titanium_ultra_launcher_prefs"
+)
+
+class SettingsRepository(private val context: Context) {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT_PRESET = stringPreferencesKey("accent_preset")
+        val WALLPAPER_SCRIM = floatPreferencesKey("wallpaper_scrim")
+        val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
+        val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
+        val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
+        val SHOW_TELEMETRY = booleanPreferencesKey("show_telemetry")
+        val SHOW_WEATHER = booleanPreferencesKey("show_weather")
+        val SHOW_CALENDAR = booleanPreferencesKey("show_calendar")
+        val SHOW_QUICK_CONTROLS = booleanPreferencesKey("show_quick_controls")
+        val SHOW_SPEN_PILL = booleanPreferencesKey("show_spen_pill")
+        val WEATHER_CITY = stringPreferencesKey("weather_city")
+        val DOUBLE_TAP = stringPreferencesKey("gesture_double_tap")
+        val SWIPE_DOWN = stringPreferencesKey("gesture_swipe_down")
+        val SWIPE_LEFT = stringPreferencesKey("gesture_swipe_left")
+        val SWIPE_RIGHT = stringPreferencesKey("gesture_swipe_right")
+        val BIOMETRIC_VAULT = booleanPreferencesKey("biometric_vault")
+        val VAULT_PIN_HASH = stringPreferencesKey("vault_pin_hash")
+        val VAULT_PIN_SALT = stringPreferencesKey("vault_pin_salt")
+        val FAVORITES_JSON = stringPreferencesKey("favorites_json")
+        val HIDDEN_JSON = stringPreferencesKey("hidden_json")
+        val FOLDERS_JSON = stringPreferencesKey("folders_json")
+        val NOTES_JSON = stringPreferencesKey("notes_json")
+        val SKETCH_JSON = stringPreferencesKey("sketch_json")
+        val LAUNCH_COUNTS_JSON = stringPreferencesKey("launch_counts_json")
+    }
+
+    val settingsFlow: Flow<LauncherSettings> = context.launcherDataStore.data.map { prefs ->
+        LauncherSettings(
+            themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                ?: ThemeMode.TITANIUM_OLED,
+            accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() }
+                ?: AccentPreset.ICE_BLUE,
+            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.72f,
+            drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: 4).coerceIn(3, 6),
+            iconSizeDp = (prefs[Keys.ICON_SIZE_DP] ?: 52).coerceIn(40, 64),
+            iconShape = prefs[Keys.ICON_SHAPE]?.let { runCatching { IconShapeStyle.valueOf(it) }.getOrNull() }
+                ?: IconShapeStyle.SQUIRCLE,
+            showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: true,
+            use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: false,
+            showTelemetryWidget = prefs[Keys.SHOW_TELEMETRY] ?: true,
+            showWeatherWidget = prefs[Keys.SHOW_WEATHER] ?: true,
+            showCalendarWidget = prefs[Keys.SHOW_CALENDAR] ?: true,
+            showQuickControls = prefs[Keys.SHOW_QUICK_CONTROLS] ?: true,
+            showSPenPill = prefs[Keys.SHOW_SPEN_PILL] ?: true,
+            weatherCity = prefs[Keys.WEATHER_CITY] ?: "Ciudad de México",
+            doubleTapAction = prefs[Keys.DOUBLE_TAP]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
+                ?: GestureAction.LOCK_SCREEN,
+            swipeDownAction = prefs[Keys.SWIPE_DOWN]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
+                ?: GestureAction.NOTIFICATIONS,
+            swipeLeftAction = prefs[Keys.SWIPE_LEFT]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
+                ?: GestureAction.SPEN_NOTE,
+            swipeRightAction = prefs[Keys.SWIPE_RIGHT]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
+                ?: GestureAction.UNIVERSAL_SEARCH,
+            biometricVaultEnabled = prefs[Keys.BIOMETRIC_VAULT] ?: true,
+            vaultPinHash = prefs[Keys.VAULT_PIN_HASH],
+            vaultPinSalt = prefs[Keys.VAULT_PIN_SALT],
+            favoritePackages = decodeOrDefault(prefs[Keys.FAVORITES_JSON], emptyList()),
+            hiddenPackages = decodeOrDefault(prefs[Keys.HIDDEN_JSON], emptyList<String>()).toSet(),
+            folders = decodeOrDefault(prefs[Keys.FOLDERS_JSON], emptyList()),
+            notes = decodeOrDefault(prefs[Keys.NOTES_JSON], emptyList()),
+            sketchStrokes = decodeOrDefault(prefs[Keys.SKETCH_JSON], emptyList()),
+            launchCounts = decodeOrDefault(prefs[Keys.LAUNCH_COUNTS_JSON], emptyMap())
+        )
+    }
+
+    private inline fun <reified T> decodeOrDefault(raw: String?, fallback: T): T {
+        if (raw.isNullOrBlank()) return fallback
+        return runCatching { json.decodeFromString<T>(raw) }.getOrDefault(fallback)
+    }
+
+    suspend fun updateThemeMode(mode: ThemeMode) {
+        context.launcherDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun updateAccentPreset(preset: AccentPreset) {
+        context.launcherDataStore.edit { it[Keys.ACCENT_PRESET] = preset.name }
+    }
+
+    suspend fun updateWallpaperScrim(alpha: Float) {
+        context.launcherDataStore.edit { it[Keys.WALLPAPER_SCRIM] = alpha.coerceIn(0f, 1f) }
+    }
+
+    suspend fun updateDrawerColumns(columns: Int) {
+        context.launcherDataStore.edit { it[Keys.DRAWER_COLUMNS] = columns.coerceIn(3, 6) }
+    }
+
+    suspend fun updateIconSizeDp(sizeDp: Int) {
+        context.launcherDataStore.edit { it[Keys.ICON_SIZE_DP] = sizeDp.coerceIn(40, 64) }
+    }
+
+    suspend fun updateIconShape(shape: IconShapeStyle) {
+        context.launcherDataStore.edit { it[Keys.ICON_SHAPE] = shape.name }
+    }
+
+    suspend fun updateShowAppLabels(show: Boolean) {
+        context.launcherDataStore.edit { it[Keys.SHOW_APP_LABELS] = show }
+    }
+
+    suspend fun updateUse24HourClock(use24h: Boolean) {
+        context.launcherDataStore.edit { it[Keys.USE_24H_CLOCK] = use24h }
+    }
+
+    suspend fun updateWidgetVisibility(
+        telemetry: Boolean? = null,
+        weather: Boolean? = null,
+        calendar: Boolean? = null,
+        quickControls: Boolean? = null,
+        sPenPill: Boolean? = null
+    ) {
+        context.launcherDataStore.edit { prefs ->
+            telemetry?.let { prefs[Keys.SHOW_TELEMETRY] = it }
+            weather?.let { prefs[Keys.SHOW_WEATHER] = it }
+            calendar?.let { prefs[Keys.SHOW_CALENDAR] = it }
+            quickControls?.let { prefs[Keys.SHOW_QUICK_CONTROLS] = it }
+            sPenPill?.let { prefs[Keys.SHOW_SPEN_PILL] = it }
+        }
+    }
+
+    suspend fun updateWeatherCity(city: String) {
+        context.launcherDataStore.edit { it[Keys.WEATHER_CITY] = city.trim().ifEmpty { "Ciudad de México" } }
+    }
+
+    suspend fun updateGestures(
+        doubleTap: GestureAction? = null,
+        swipeDown: GestureAction? = null,
+        swipeLeft: GestureAction? = null,
+        swipeRight: GestureAction? = null
+    ) {
+        context.launcherDataStore.edit { prefs ->
+            doubleTap?.let { prefs[Keys.DOUBLE_TAP] = it.name }
+            swipeDown?.let { prefs[Keys.SWIPE_DOWN] = it.name }
+            swipeLeft?.let { prefs[Keys.SWIPE_LEFT] = it.name }
+            swipeRight?.let { prefs[Keys.SWIPE_RIGHT] = it.name }
+        }
+    }
+
+    suspend fun updateBiometricVaultEnabled(enabled: Boolean) {
+        context.launcherDataStore.edit { it[Keys.BIOMETRIC_VAULT] = enabled }
+    }
+
+    suspend fun setVaultPin(pin: String) {
+        val salt = VaultCrypto.generateSalt()
+        val hash = VaultCrypto.hashPin(pin, salt)
+        context.launcherDataStore.edit { prefs ->
+            prefs[Keys.VAULT_PIN_SALT] = salt
+            prefs[Keys.VAULT_PIN_HASH] = hash
+        }
+    }
+
+    suspend fun clearVaultPin() {
+        context.launcherDataStore.edit { prefs ->
+            prefs.remove(Keys.VAULT_PIN_SALT)
+            prefs.remove(Keys.VAULT_PIN_HASH)
+        }
+    }
+
+    suspend fun saveFavorites(packages: List<String>) {
+        context.launcherDataStore.edit { it[Keys.FAVORITES_JSON] = json.encodeToString(packages.distinct()) }
+    }
+
+    suspend fun saveHiddenPackages(packages: Set<String>) {
+        context.launcherDataStore.edit { it[Keys.HIDDEN_JSON] = json.encodeToString(packages.toList()) }
+    }
+
+    suspend fun saveFolders(folders: List<AppFolder>) {
+        context.launcherDataStore.edit { it[Keys.FOLDERS_JSON] = json.encodeToString(folders) }
+    }
+
+    suspend fun saveNotes(notes: List<QuickNote>) {
+        context.launcherDataStore.edit { it[Keys.NOTES_JSON] = json.encodeToString(notes) }
+    }
+
+    suspend fun saveSketchStrokes(strokes: List<SketchStroke>) {
+        context.launcherDataStore.edit { it[Keys.SKETCH_JSON] = json.encodeToString(strokes) }
+    }
+
+    suspend fun incrementLaunchCount(packageName: String) {
+        context.launcherDataStore.edit { prefs ->
+            val current = decodeOrDefault(prefs[Keys.LAUNCH_COUNTS_JSON], emptyMap<String, Int>()).toMutableMap()
+            current[packageName] = (current[packageName] ?: 0) + 1
+            prefs[Keys.LAUNCH_COUNTS_JSON] = json.encodeToString(current)
+        }
+    }
+}

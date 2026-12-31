@@ -1,0 +1,3 @@
+-keep class com.titaniumultra.launcher.data.** { *; }
+-keepattributes *Annotation*, InnerClasses
+-dontwarn kotlinx.serialization.**

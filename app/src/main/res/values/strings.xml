@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Titanium Ultra</string>
+    <string name="accessibility_service_label">Titanium Ultra Gestos Pro</string>
+    <string name="accessibility_service_description">Permite bloquear la pantalla con doble toque y abrir el panel de notificaciones o ajustes rápidos con gestos en tu Galaxy S25 Ultra sin recopilar ningún dato.</string>
+</resources>
