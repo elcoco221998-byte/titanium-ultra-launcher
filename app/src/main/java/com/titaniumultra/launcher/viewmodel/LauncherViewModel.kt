@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.BroadcastReceiver
 import android.net.Uri
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.titaniumultra.launcher.data.AccentPreset
@@ -67,34 +68,56 @@ data class LauncherUiState(
     val hiddenApps: List<AppEntry>
         get() = allApps.filter { it.packageName in settings.hiddenPackages }
 
+    val dockApps: List<AppEntry>
+        get() {
+            val hints = listOf("dialer", "phone", "whatsapp", "messaging", "chrome", "browser", "camera")
+            val picked = mutableListOf<AppEntry>()
+            for (hint in hints) {
+                val match = visibleApps.firstOrNull { app ->
+                    app.packageName.lowercase().contains(hint) && picked.none { it.packageName == app.packageName }
+                }
+                if (match != null) picked.add(match)
+                if (picked.size >= 4) break
+            }
+            if (picked.size < 4) {
+                for (app in visibleApps) {
+                    if (picked.none { it.packageName == app.packageName }) picked.add(app)
+                    if (picked.size >= 4) break
+                }
+            }
+            return picked
+        }
+
     val favoriteApps: List<AppEntry>
         get() {
             val byPkg = visibleApps.associateBy { it.packageName }
             val pinned = settings.favoritePackages.mapNotNull { byPkg[it] }
-            return if (pinned.isNotEmpty()) pinned else defaultCuratedFavorites(visibleApps)
-        }
-
-    private fun defaultCuratedFavorites(apps: List<AppEntry>): List<AppEntry> {
-        val priorityHints = listOf(
-            "dialer", "phone", "messaging", "whatsapp", "camera",
-            "chrome", "browser", "gallery", "spotify", "youtube", "notes", "settings"
-        )
-        val picked = mutableListOf<AppEntry>()
-        for (hint in priorityHints) {
-            val match = apps.firstOrNull { app ->
-                app.packageName.lowercase().contains(hint) && picked.none { it.packageName == app.packageName }
+            if (pinned.isNotEmpty()) return pinned
+            val dockPkgs = dockApps.map { it.packageName }.toSet()
+            val priorityHints = listOf(
+                "gallery", "spotify", "youtube", "instagram", "notes", "gmail",
+                "maps", "settings", "calendar", "play", "vending", "tiktok", "telegram", "clock"
+            )
+            val picked = mutableListOf<AppEntry>()
+            for (hint in priorityHints) {
+                val match = visibleApps.firstOrNull { app ->
+                    app.packageName !in dockPkgs &&
+                        app.packageName.lowercase().contains(hint) &&
+                        picked.none { it.packageName == app.packageName }
+                }
+                if (match != null) picked.add(match)
+                if (picked.size >= 8) break
             }
-            if (match != null) picked.add(match)
-            if (picked.size >= 7) break
-        }
-        if (picked.size < 6) {
-            for (app in apps) {
-                if (picked.none { it.packageName == app.packageName }) picked.add(app)
-                if (picked.size >= 6) break
+            if (picked.size < 8) {
+                for (app in visibleApps) {
+                    if (app.packageName !in dockPkgs && picked.none { it.packageName == app.packageName }) {
+                        picked.add(app)
+                    }
+                    if (picked.size >= 8) break
+                }
             }
+            return picked
         }
-        return picked
-    }
 }
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -170,9 +193,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             while (isActive) {
                 val snapshot = telemetryProvider.readTelemetry()
                 _uiState.update { it.copy(telemetry = snapshot) }
-                delay(4000L)
+                delay(3500L)
             }
         }
+    }
+
+    fun haptic(heavy: Boolean = false) {
+        if (_uiState.value.settings.enableHaptics) {
+            telemetryProvider.performHaptic(heavy)
+        }
+    }
+
+    fun mediaPlayPause() {
+        haptic(true)
+        telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        _uiState.update { it.copy(telemetry = it.telemetry.copy(isMusicPlaying = !it.telemetry.isMusicPlaying)) }
+    }
+
+    fun mediaNext() {
+        haptic(false)
+        telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+        showBanner("Siguiente pista")
+    }
+
+    fun mediaPrevious() {
+        haptic(false)
+        telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        showBanner("Pista anterior")
     }
 
     fun refreshWeather(city: String = _uiState.value.settings.weatherCity) {
@@ -183,6 +230,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openOverlay(overlay: LauncherOverlay) {
+        haptic(false)
         _uiState.update { state ->
             val shouldLockVault = overlay != LauncherOverlay.PrivateVault
             state.copy(
@@ -227,6 +275,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchApp(app: AppEntry) {
+        haptic(false)
         val launched = appRepo.launchApp(app)
         if (launched) {
             viewModelScope.launch {
@@ -239,6 +288,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openAppContextMenu(app: AppEntry) {
+        haptic(true)
         _uiState.update { it.copy(selectedAppForMenu = app) }
     }
 
@@ -292,7 +342,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appRepo.uninstallApp(packageName)
     }
 
-    // --- Folders ---
     fun openFolder(folderId: String?) {
         _uiState.update { it.copy(openedFolderId = folderId) }
     }
@@ -334,7 +383,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- S-Pen Notes & Sketch ---
     fun addQuickNote(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
@@ -369,7 +417,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Private Vault ---
     fun markVaultUnlocked() {
         _uiState.update { it.copy(isVaultUnlocked = true) }
     }
@@ -389,29 +436,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun clearVaultPin() {
-        viewModelScope.launch {
-            settingsRepo.clearVaultPin()
-            showBanner("PIN de Bóveda eliminado")
-        }
-    }
-
     fun setBiometricVaultEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepo.updateBiometricVaultEnabled(enabled)
         }
     }
 
-    // --- Hardware, Gestures & Quick Commands ---
     fun toggleFlashlight() {
+        haptic(true)
         val isOn = telemetryProvider.toggleFlashlight()
         _uiState.update { it.copy(telemetry = it.telemetry.copy(isFlashlightOn = isOn)) }
-        showBanner(if (isOn) "Linterna encendida" else "Linterna apagada")
+        showBanner(if (isOn) "Linterna LED encendida" else "Linterna apagada")
     }
 
     fun openCalendar() = telemetryProvider.openCalendar()
     fun openClock() = telemetryProvider.openClock()
     fun openCamera() = telemetryProvider.openCamera()
+    fun openWifiSettings() = telemetryProvider.openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
+    fun openBluetoothSettings() = telemetryProvider.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+    fun openDisplaySettings() = telemetryProvider.openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+    fun openBatterySettings() = telemetryProvider.openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
     fun openHomeLauncherSettings() = telemetryProvider.openHomeLauncherSettings()
     fun openAccessibilitySettings() {
         _uiState.update { it.copy(showAccessibilityPrompt = false) }
@@ -434,6 +478,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun executeGesture(action: GestureAction) {
+        if (action != GestureAction.NONE) haptic(false)
         when (action) {
             GestureAction.NONE -> Unit
             GestureAction.OPEN_DRAWER -> openOverlay(LauncherOverlay.AppDrawer)
@@ -469,19 +514,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             "settings" -> openOverlay(LauncherOverlay.Settings)
             "wifi" -> {
                 closeOverlays()
-                telemetryProvider.openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
+                openWifiSettings()
             }
             "bluetooth" -> {
                 closeOverlays()
-                telemetryProvider.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+                openBluetoothSettings()
             }
             "display" -> {
                 closeOverlays()
-                telemetryProvider.openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+                openDisplaySettings()
             }
             "battery" -> {
                 closeOverlays()
-                telemetryProvider.openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+                openBatterySettings()
             }
             "theme_cycle" -> {
                 val modes = ThemeMode.entries
@@ -493,10 +538,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Customization Setters ---
     fun updateThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsRepo.updateThemeMode(mode) }
     fun updateAccentPreset(preset: AccentPreset) = viewModelScope.launch { settingsRepo.updateAccentPreset(preset) }
     fun updateWallpaperScrim(alpha: Float) = viewModelScope.launch { settingsRepo.updateWallpaperScrim(alpha) }
+
+    fun updateDynamicEffects(
+        aurora: Boolean? = null,
+        parallax: Boolean? = null,
+        dynamicIsland: Boolean? = null,
+        haptics: Boolean? = null
+    ) = viewModelScope.launch {
+        settingsRepo.updateDynamicEffects(aurora, parallax, dynamicIsland, haptics)
+    }
+
     fun updateDrawerColumns(cols: Int) = viewModelScope.launch { settingsRepo.updateDrawerColumns(cols) }
     fun updateIconSizeDp(dp: Int) = viewModelScope.launch { settingsRepo.updateIconSizeDp(dp) }
     fun updateIconShape(shape: IconShapeStyle) = viewModelScope.launch { settingsRepo.updateIconShape(shape) }
@@ -526,7 +580,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun showBanner(message: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(statusBanner = message) }
-            delay(2400L)
+            delay(2200L)
             _uiState.update { if (it.statusBanner == message) it.copy(statusBanner = null) else it }
         }
     }

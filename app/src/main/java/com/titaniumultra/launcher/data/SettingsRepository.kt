@@ -16,7 +16,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "titanium_ultra_launcher_prefs"
+    name = "titanium_ultra_launcher_v2_prefs"
 )
 
 class SettingsRepository(private val context: Context) {
@@ -27,12 +27,16 @@ class SettingsRepository(private val context: Context) {
     }
 
     private object Keys {
-        val THEME_MODE = stringPreferencesKey("theme_mode")
-        val ACCENT_PRESET = stringPreferencesKey("accent_preset")
+        val THEME_MODE = stringPreferencesKey("theme_mode_v2")
+        val ACCENT_PRESET = stringPreferencesKey("accent_preset_v2")
         val WALLPAPER_SCRIM = floatPreferencesKey("wallpaper_scrim")
+        val ENABLE_AURORA = booleanPreferencesKey("enable_aurora")
+        val ENABLE_PARALLAX = booleanPreferencesKey("enable_parallax")
+        val ENABLE_DYNAMIC_ISLAND = booleanPreferencesKey("enable_dynamic_island")
+        val ENABLE_HAPTICS = booleanPreferencesKey("enable_haptics")
         val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
         val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
-        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape_v2")
         val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
         val SHOW_TELEMETRY = booleanPreferencesKey("show_telemetry")
@@ -59,14 +63,18 @@ class SettingsRepository(private val context: Context) {
     val settingsFlow: Flow<LauncherSettings> = context.launcherDataStore.data.map { prefs ->
         LauncherSettings(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                ?: ThemeMode.TITANIUM_OLED,
+                ?: ThemeMode.LIQUID_TITANIUM,
             accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() }
-                ?: AccentPreset.ICE_BLUE,
-            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.72f,
+                ?: AccentPreset.ELECTRIC_CYAN,
+            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.68f,
+            enableAuroraBackground = prefs[Keys.ENABLE_AURORA] ?: true,
+            enable3DParallax = prefs[Keys.ENABLE_PARALLAX] ?: true,
+            enableDynamicIsland = prefs[Keys.ENABLE_DYNAMIC_ISLAND] ?: true,
+            enableHaptics = prefs[Keys.ENABLE_HAPTICS] ?: true,
             drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: 4).coerceIn(3, 6),
-            iconSizeDp = (prefs[Keys.ICON_SIZE_DP] ?: 52).coerceIn(40, 64),
+            iconSizeDp = (prefs[Keys.ICON_SIZE_DP] ?: 54).coerceIn(42, 66),
             iconShape = prefs[Keys.ICON_SHAPE]?.let { runCatching { IconShapeStyle.valueOf(it) }.getOrNull() }
-                ?: IconShapeStyle.SQUIRCLE,
+                ?: IconShapeStyle.GLASS_TILE,
             showAppLabels = prefs[Keys.SHOW_APP_LABELS] ?: true,
             use24HourClock = prefs[Keys.USE_24H_CLOCK] ?: false,
             showTelemetryWidget = prefs[Keys.SHOW_TELEMETRY] ?: true,
@@ -80,9 +88,9 @@ class SettingsRepository(private val context: Context) {
             swipeDownAction = prefs[Keys.SWIPE_DOWN]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
                 ?: GestureAction.NOTIFICATIONS,
             swipeLeftAction = prefs[Keys.SWIPE_LEFT]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
-                ?: GestureAction.SPEN_NOTE,
+                ?: GestureAction.NONE,
             swipeRightAction = prefs[Keys.SWIPE_RIGHT]?.let { runCatching { GestureAction.valueOf(it) }.getOrNull() }
-                ?: GestureAction.UNIVERSAL_SEARCH,
+                ?: GestureAction.NONE,
             biometricVaultEnabled = prefs[Keys.BIOMETRIC_VAULT] ?: true,
             vaultPinHash = prefs[Keys.VAULT_PIN_HASH],
             vaultPinSalt = prefs[Keys.VAULT_PIN_SALT],
@@ -112,12 +120,26 @@ class SettingsRepository(private val context: Context) {
         context.launcherDataStore.edit { it[Keys.WALLPAPER_SCRIM] = alpha.coerceIn(0f, 1f) }
     }
 
+    suspend fun updateDynamicEffects(
+        aurora: Boolean? = null,
+        parallax: Boolean? = null,
+        dynamicIsland: Boolean? = null,
+        haptics: Boolean? = null
+    ) {
+        context.launcherDataStore.edit { prefs ->
+            aurora?.let { prefs[Keys.ENABLE_AURORA] = it }
+            parallax?.let { prefs[Keys.ENABLE_PARALLAX] = it }
+            dynamicIsland?.let { prefs[Keys.ENABLE_DYNAMIC_ISLAND] = it }
+            haptics?.let { prefs[Keys.ENABLE_HAPTICS] = it }
+        }
+    }
+
     suspend fun updateDrawerColumns(columns: Int) {
         context.launcherDataStore.edit { it[Keys.DRAWER_COLUMNS] = columns.coerceIn(3, 6) }
     }
 
     suspend fun updateIconSizeDp(sizeDp: Int) {
-        context.launcherDataStore.edit { it[Keys.ICON_SIZE_DP] = sizeDp.coerceIn(40, 64) }
+        context.launcherDataStore.edit { it[Keys.ICON_SIZE_DP] = sizeDp.coerceIn(42, 66) }
     }
 
     suspend fun updateIconShape(shape: IconShapeStyle) {

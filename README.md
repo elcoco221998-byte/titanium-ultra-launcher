@@ -1,30 +1,26 @@
-# Titanium Ultra Launcher — Galaxy S25 Ultra Edition
+# Titanium Ultra Launcher v2.0 — Hyper-Dynamic Liquid OS (Galaxy S25 Ultra)
 
-> **Descarga directa del APK firmado y optimizado (3.3 MB, Android 12–15+):**
+> **Descarga directa del APK Release v2.0 firmado y optimizado (Android 12–15+, `targetSdk = 35`):**
 > [Descargar TitaniumUltraLauncher-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/TitaniumUltraLauncher-S25Ultra.apk)
 
-Launcher nativo de Android construido con **Kotlin**, **Jetpack Compose** y **Material 3**, diseñado especialmente para la pantalla OLED 120Hz de 6.9" y el S-Pen del **Samsung Galaxy S25 Ultra** (Android 12–15+, `targetSdk = 35`).
+Rediseño completo de nueva generación construido en **Kotlin + Jetpack Compose + Material 3**, aprovechando al máximo la pantalla AMOLED 120Hz de 6.9", el giroscopio, el motor háptico lineal y el S-Pen del **Samsung Galaxy S25 Ultra**.
 
-## Características Principales
+## Qué trae de nuevo la v2.0 (Completamente diferente a v1.0)
 
-- **Inicio Minimalista Pro (estilo Niagara, 100% una mano)**: Reloj minimalista, lista de favoritas en la zona del pulgar, transparencia real sobre tu wallpaper de Samsung con velo OLED regulable (0%–100%).
-- **Soporte S-Pen Nativo**: Detección de stylus (`TOOL_TYPE_STYLUS`), píldora flotante **Air Command Ultra** y **S-Pen Studio Rápido** con lienzo de dibujo libre (curvas Bézier sensibles a presión, 5 tintas, deshacer) + notas de texto fijables al inicio.
-- **Búsqueda Universal Inteligente**: Búsqueda difusa de apps (con acrónimos y frecuencia de uso), **calculadora matemática integrada** (`+ - * / ^ % () sqrt sin cos tan abs pi`) con copia en 1 toque, **comandos rápidos** (`>linterna`, `>boveda`, `>nota`, `>wifi`, `>bt`, `>pantalla`, `>bateria`, `>tema`, `>bloquear`) y atajos directos a Google, YouTube y Play Store.
-- **Cajón de Aplicaciones Clásico Personalizable**: Cuadrícula ajustable (3, 4, 5 o 6 columnas), **barra de búsqueda inferior**, **carpetas creables y editables**, tamaño y forma de íconos personalizables (Squircle S25, Círculo, Cuadrado Suave, Gota, Minimal) y etiquetas opcionales.
-- **Widgets Pro Integrados**: Telemetría real de batería/temperatura/RAM/almacenamiento, clima en vivo (Open-Meteo sin API key), calendario compacto + nota fijada, y controles rápidos (linterna LED real, nota, bóveda, cámara, ajustes).
-- **Gestos Avanzados sin Root**: Doble toque (bloquear pantalla), deslizar arriba/abajo/izquierda/derecha configurables mediante `TitaniumAccessibilityService`.
-- **Bóveda Privada**: Oculta apps del inicio, cajón y búsqueda, protegida con **BiometricPrompt** (huella ultrasónica del S25 Ultra) y **PIN cifrado con SHA-256 + salt**.
-- **Personalización Extrema**: 5 temas (Titanium OLED, Obsidian Slate, Material You dinámico, Emerald Carbon, Minimal Light) y 6 colores de acento.
+- **Motor GPU Aurora Líquida + Parallax 3D con Giroscopio**: Fondo vivo con ondas aurora y brillo especular que se desplaza suavemente en 3D al inclinar tu S25 Ultra (con opción de transparencia sobre tu fondo de pantalla).
+- **Dynamic Titanium Island (Isla Dinámica Interactiva)**: Cápsula animada bajo la cámara frontal con ecualizador en vivo y estado de batería/S-Pen; al tocarla se expande con física de resorte mostrando **control multimedia real** (Play/Pausa/Siguiente/Anterior), linterna LED, Wi-Fi, Bluetooth, Cámara 200MP, Bóveda y S-Pen Studio.
+- **Inicio 120Hz de 3 Páginas Deslizables con Escala 3D**:
+  - **Página Izquierda (Ultra Command Hub)**: Medidores circulares neón en vivo (Batería + °C, RAM, Almacenamiento), tarjeta de clima en vivo y panel bento de controles de hardware.
+  - **Página Central (Flagship Hero)**: Reloj editorial degradado con pulso de segundos, **Smart Widget Stack** intercambiable (Smart Glance / Media Deck / Telemetría), cuadrícula flotante 4×2 con física de rebote táctil y **Dock de Cristal Líquido** con orbe luminoso para el cajón.
+  - **Página Derecha (Carpetas Inteligentes)**: Tarjetas interactivas 2×2 estilo flagship donde puedes lanzar apps directamente o abrir toda la carpeta.
+- **Menú Orbital Radial S-Pen (Air Command Orbit)**: Al tocar el orbe lateral o acercar el S-Pen, 6 accesos rápidos florecen en arco circular con animación de resorte.
+- **S-Pen Neon Studio**: Lienzo táctil de dibujo libre con **tinta neón brillante**, grosor ajustable, 6 colores, deshacer y notas rápidas fijables.
+- **Cajón de Apps Ultra con Riel Cinético A–Z**: Cuadrícula personalizable 3×–6×, carpetas con color, barra de búsqueda inferior y **riel alfabético lateral A–Z** con lupa flotante y respuesta háptica.
+- **5 Temas Next-Gen**: *Liquid Titanium*, *Hyper Neon HUD* (con rejilla táctica), *Titanium Gold S25*, *Plasma Esmeralda* y *Material You Glass*.
+- **Bóveda Privada + Búsqueda Universal Pro**: Huella ultrasónica (`BiometricPrompt`) + PIN SHA-256, calculadora matemática integrada y comandos rápidos (`>linterna`, `>boveda`, `>nota`, `>wifi`, `>bt`, `>tema`).
 
-## Cómo instalar en tu Samsung Galaxy S25 Ultra
+## Cómo actualizar o instalar en tu S25 Ultra
 
-1. Copia el APK compilado (`app/build/outputs/apk/debug/app-debug.apk`) a tu S25 Ultra (o instálalo por ADB: `adb install -r app/build/outputs/apk/debug/app-debug.apk`).
-2. Activa **Instalar aplicaciones desconocidas** si instalas desde Mis Archivos.
-3. Abre **Titanium Ultra** → mantén pulsado el fondo → **Launcher default** → elige **Titanium Ultra**.
-4. (Opcional para doble toque para bloquear y bajar notificaciones) Toca **Activar gestos** → **Aplicaciones instaladas** → activa **Titanium Ultra Gestos Pro**.
-
-## Compilar desde código fuente
-
-```bash
-gradle assembleDebug testDebugUnitTest
-```
+1. Toca el link de descarga directa arriba desde tu S25 Ultra (si ya tenías la v1.0, se actualiza encima sin perder nada porque usa la misma firma).
+2. Abre `TitaniumUltraLauncher-S25Ultra.apk` e instala.
+3. Mantén pulsado el fondo para abrir **Titanium Ultra Studio v2** y probar los 5 temas (te recomendamos probar **Liquid Titanium**, **Hyper Neon HUD** y **Titanium Gold S25**).

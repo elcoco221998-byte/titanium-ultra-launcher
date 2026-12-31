@@ -24,7 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
@@ -221,7 +221,7 @@ fun PrivateVaultOverlay(
                                             modifier = Modifier.size(28.dp)
                                         )
                                         "DEL" -> Icon(
-                                            Icons.Rounded.Backspace,
+                                            Icons.AutoMirrored.Rounded.Backspace,
                                             contentDescription = "Borrar",
                                             tint = tokens.textSecondary,
                                             modifier = Modifier.size(22.dp)

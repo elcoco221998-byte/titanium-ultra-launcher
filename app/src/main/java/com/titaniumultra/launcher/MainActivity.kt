@@ -109,7 +109,6 @@ private fun TitaniumLauncherRoot(
     val tokens = LocalTitaniumTokens.current
     val canUseBiometric = BiometricHelper.canAuthenticate(activity)
 
-    // As a home launcher, pressing Back closes overlays and stays on Home instead of exiting.
     BackHandler(enabled = true) {
         when {
             uiState.selectedAppForMenu != null -> viewModel.dismissAppContextMenu()
@@ -124,15 +123,24 @@ private fun TitaniumLauncherRoot(
             onLaunchApp = viewModel::launchApp,
             onLongPressApp = viewModel::openAppContextMenu,
             onOpenOverlay = viewModel::openOverlay,
+            onOpenFolderInDrawer = { folderId ->
+                viewModel.openOverlay(LauncherOverlay.AppDrawer)
+                viewModel.openFolder(folderId)
+            },
             onExecuteGesture = viewModel::executeGesture,
             onToggleFlashlight = viewModel::toggleFlashlight,
             onRefreshWeather = { viewModel.refreshWeather() },
             onOpenCalendar = viewModel::openCalendar,
             onOpenClock = viewModel::openClock,
-            onOpenCamera = viewModel::openCamera
+            onOpenCamera = viewModel::openCamera,
+            onOpenWifi = viewModel::openWifiSettings,
+            onOpenBluetooth = viewModel::openBluetoothSettings,
+            onOpenDisplay = viewModel::openDisplaySettings,
+            onMediaPlayPause = viewModel::mediaPlayPause,
+            onMediaPrev = viewModel::mediaPrevious,
+            onMediaNext = viewModel::mediaNext
         )
 
-        // Classic Customizable Grid App Drawer
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.AppDrawer,
             enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
@@ -145,14 +153,13 @@ private fun TitaniumLauncherRoot(
                 onCreateFolder = viewModel::createFolder,
                 onDeleteFolder = viewModel::deleteFolder,
                 onOpenFolder = viewModel::openFolder,
-                onToggleAppInFolder = viewModel::toggleAppInFolder,
                 onOpenVault = { viewModel.openOverlay(LauncherOverlay.PrivateVault) },
                 onOpenSettings = { viewModel.openOverlay(LauncherOverlay.Settings) },
+                onScrubTick = { viewModel.haptic(false) },
                 onClose = viewModel::closeOverlays
             )
         }
 
-        // Universal Search Pro Overlay
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.UniversalSearch,
             enter = fadeIn(),
@@ -170,7 +177,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // S-Pen Floating Air Command Menu
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.SPenAirMenu,
             enter = fadeIn(),
@@ -185,7 +191,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // S-Pen Quick Note & Freehand Ink Canvas
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.SPenQuickNote,
             enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
@@ -202,7 +207,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // Private Vault Overlay
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.PrivateVault,
             enter = fadeIn(),
@@ -215,7 +219,7 @@ private fun TitaniumLauncherRoot(
                     BiometricHelper.promptVaultUnlock(
                         activity = activity,
                         onSuccess = viewModel::markVaultUnlocked,
-                        onError = { /* User can fall back to PIN */ }
+                        onError = { /* Fallback to PIN */ }
                     )
                 },
                 onVerifyPin = viewModel::verifyVaultPin,
@@ -227,7 +231,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // Extreme Customization Center
         AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.Settings,
             enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
@@ -238,6 +241,7 @@ private fun TitaniumLauncherRoot(
                 onUpdateTheme = viewModel::updateThemeMode,
                 onUpdateAccent = viewModel::updateAccentPreset,
                 onUpdateScrim = viewModel::updateWallpaperScrim,
+                onUpdateDynamicEffects = viewModel::updateDynamicEffects,
                 onUpdateColumns = viewModel::updateDrawerColumns,
                 onUpdateIconSize = viewModel::updateIconSizeDp,
                 onUpdateIconShape = viewModel::updateIconShape,
@@ -253,7 +257,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // App Context Menu Dialog
         uiState.selectedAppForMenu?.let { selectedApp ->
             AppContextMenuDialog(
                 app = selectedApp,
@@ -270,7 +273,6 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // Accessibility Setup Dialog for Lock Screen / Notification Shade Gestures
         if (uiState.showAccessibilityPrompt) {
             AccessibilityPermissionDialog(
                 onOpenSettings = viewModel::openAccessibilitySettings,
@@ -278,26 +280,25 @@ private fun TitaniumLauncherRoot(
             )
         }
 
-        // Floating Status Feedback Pill
         AnimatedVisibility(
             visible = uiState.statusBanner != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp)
+                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 56.dp)
         ) {
             uiState.statusBanner?.let { msg ->
                 Text(
                     text = msg,
                     color = tokens.textPrimary,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(tokens.glassSurface)
-                        .border(1.dp, tokens.accent.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .background(tokens.islandSurface)
+                        .border(1.dp, tokens.accent.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }

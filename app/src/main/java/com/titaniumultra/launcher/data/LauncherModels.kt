@@ -19,7 +19,7 @@ data class AppFolder(
     val id: String,
     val name: String,
     val packageNames: List<String> = emptyList(),
-    val accentHex: Long = 0xFF7CC4FA
+    val accentHex: Long = 0xFF38BDF8
 )
 
 @Serializable
@@ -40,33 +40,34 @@ data class SketchPoint(
 @Serializable
 data class SketchStroke(
     val points: List<SketchPoint>,
-    val colorArgb: Long = 0xFFE6E9F0,
-    val strokeWidth: Float = 5f
+    val colorArgb: Long = 0xFF38BDF8,
+    val strokeWidth: Float = 6f,
+    val glow: Boolean = true
 )
 
 enum class ThemeMode(val displayName: String, val subtitle: String) {
-    TITANIUM_OLED("Titanium OLED", "Negro puro OLED + reflejos titanio"),
-    OBSIDIAN_SLATE("Obsidian Slate", "Gris espacial profundo y limpio"),
-    MATERIAL_YOU("Material You", "Colores dinámicos de tu fondo"),
-    EMERALD_CARBON("Emerald Carbon", "OLED negro + acento esmeralda"),
-    PAPER_LIGHT("Minimal Light", "Modo claro de alto contraste")
+    LIQUID_TITANIUM("Liquid Titanium", "Cristal líquido OLED + aurora azul cobalto"),
+    HYPER_NEON_CYBER("Hyper Neon HUD", "Cibernético OLED + neón cian y magenta"),
+    SOLAR_GOLD_ULTRA("Titanium Gold S25", "Titanio dorado ámbar + cristal champán"),
+    EMERALD_MATRIX("Plasma Esmeralda", "Onda plasma esmeralda sobre OLED puro"),
+    MATERIAL_YOU_GLASS("Material You Glass", "Cristal prismático con colores de tu fondo")
 }
 
 enum class AccentPreset(val displayName: String, val colorHex: Long) {
-    TITANIUM_SILVER("Titanio", 0xFFD8DEE9),
-    ICE_BLUE("Azul Hielo", 0xFF7CC4FA),
-    AMBER_GOLD("Oro Ámbar", 0xFFF5B971),
-    EMERALD("Esmeralda", 0xFF4ADE80),
-    CORAL("Coral Pro", 0xFFFB7185),
-    VIOLET("Violeta", 0xFFA78BFA)
+    ELECTRIC_CYAN("Cian Eléctrico", 0xFF38BDF8),
+    TITANIUM_SILVER("Titanio Puro", 0xFFE2E8F0),
+    SOLAR_GOLD("Titanio Oro", 0xFFF59E0B),
+    NEON_EMERALD("Plasma Verde", 0xFF10B981),
+    HYPER_MAGENTA("Neón Fucsia", 0xFFF43F5E),
+    QUANTUM_VIOLET("Violeta Cuántico", 0xFFA855F7)
 }
 
 enum class IconShapeStyle(val displayName: String) {
     SQUIRCLE("Squircle S25"),
-    CIRCLE("Círculo"),
-    ROUNDED("Cuadrado Suave"),
-    TEARDROP("Gota"),
-    MINIMAL("Minimal")
+    GLASS_TILE("Cristal Pro"),
+    CIRCLE("Orbe Circular"),
+    NEON_RIM("Borde Neón"),
+    TEARDROP("Gota Dinámica")
 }
 
 enum class GestureAction(val displayName: String) {
@@ -76,20 +77,24 @@ enum class GestureAction(val displayName: String) {
     LOCK_SCREEN("Bloquear pantalla"),
     NOTIFICATIONS("Bajar notificaciones"),
     QUICK_SETTINGS("Ajustes rápidos"),
-    SPEN_NOTE("Nota rápida S-Pen"),
-    SPEN_MENU("Menú flotante S-Pen"),
+    SPEN_NOTE("S-Pen Studio"),
+    SPEN_MENU("Órbita Air Command"),
     PRIVATE_VAULT("Abrir Bóveda Privada"),
     TOGGLE_FLASHLIGHT("Encender/Apagar linterna"),
     OPEN_CAMERA("Abrir cámara")
 }
 
 data class LauncherSettings(
-    val themeMode: ThemeMode = ThemeMode.TITANIUM_OLED,
-    val accentPreset: AccentPreset = AccentPreset.ICE_BLUE,
-    val wallpaperScrimAlpha: Float = 0.72f,
+    val themeMode: ThemeMode = ThemeMode.LIQUID_TITANIUM,
+    val accentPreset: AccentPreset = AccentPreset.ELECTRIC_CYAN,
+    val wallpaperScrimAlpha: Float = 0.68f,
+    val enableAuroraBackground: Boolean = true,
+    val enable3DParallax: Boolean = true,
+    val enableDynamicIsland: Boolean = true,
+    val enableHaptics: Boolean = true,
     val drawerColumns: Int = 4,
-    val iconSizeDp: Int = 52,
-    val iconShape: IconShapeStyle = IconShapeStyle.SQUIRCLE,
+    val iconSizeDp: Int = 54,
+    val iconShape: IconShapeStyle = IconShapeStyle.GLASS_TILE,
     val showAppLabels: Boolean = true,
     val use24HourClock: Boolean = false,
     val showTelemetryWidget: Boolean = true,
@@ -100,8 +105,8 @@ data class LauncherSettings(
     val weatherCity: String = "Ciudad de México",
     val doubleTapAction: GestureAction = GestureAction.LOCK_SCREEN,
     val swipeDownAction: GestureAction = GestureAction.NOTIFICATIONS,
-    val swipeLeftAction: GestureAction = GestureAction.SPEN_NOTE,
-    val swipeRightAction: GestureAction = GestureAction.UNIVERSAL_SEARCH,
+    val swipeLeftAction: GestureAction = GestureAction.NONE,
+    val swipeRightAction: GestureAction = GestureAction.NONE,
     val biometricVaultEnabled: Boolean = true,
     val vaultPinHash: String? = null,
     val vaultPinSalt: String? = null,
@@ -114,15 +119,16 @@ data class LauncherSettings(
 )
 
 data class DeviceTelemetry(
-    val batteryPercent: Int = 85,
+    val batteryPercent: Int = 88,
     val isCharging: Boolean = false,
-    val chargingLabel: String = "Descargando",
-    val batteryTempC: Float = 30.5f,
-    val ramUsedGb: Float = 5.2f,
+    val chargingLabel: String = "En batería",
+    val batteryTempC: Float = 30.2f,
+    val ramUsedGb: Float = 5.4f,
     val ramTotalGb: Float = 12.0f,
-    val storageUsedGb: Float = 118f,
+    val storageUsedGb: Float = 128f,
     val storageTotalGb: Float = 512f,
-    val isFlashlightOn: Boolean = false
+    val isFlashlightOn: Boolean = false,
+    val isMusicPlaying: Boolean = false
 )
 
 data class WeatherSnapshot(
