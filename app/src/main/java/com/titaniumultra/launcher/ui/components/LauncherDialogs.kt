@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -37,6 +39,7 @@ import androidx.compose.ui.window.Dialog
 import com.titaniumultra.launcher.data.AppEntry
 import com.titaniumultra.launcher.data.AppFolder
 import com.titaniumultra.launcher.data.IconShapeStyle
+import com.titaniumultra.launcher.data.IconTintMode
 import com.titaniumultra.launcher.ui.theme.LocalTitaniumTokens
 
 @Composable
@@ -44,11 +47,15 @@ fun AppContextMenuDialog(
     app: AppEntry,
     isFavorite: Boolean,
     isHidden: Boolean,
+    shizukuReady: Boolean,
     folders: List<AppFolder>,
     iconShape: IconShapeStyle,
+    iconTintMode: IconTintMode = IconTintMode.ORIGINAL,
     onToggleFavorite: () -> Unit,
     onToggleFolder: (String) -> Unit,
     onToggleHidden: () -> Unit,
+    onFreezeViaShizuku: () -> Unit,
+    onForceStopViaShizuku: () -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
     onDismiss: () -> Unit
@@ -59,22 +66,22 @@ fun AppContextMenuDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(26.dp))
                 .background(tokens.glassSurface)
-                .border(1.dp, tokens.cardBorder, RoundedCornerShape(24.dp))
+                .border(1.dp, tokens.cardBorder, RoundedCornerShape(26.dp))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIconView(app = app, size = 44.dp, shapeStyle = iconShape)
+                AppIconView(app = app, size = 44.dp, shapeStyle = iconShape, tintMode = iconTintMode)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(app.label, color = tokens.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(app.label, color = tokens.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(app.packageName, color = tokens.textSecondary, fontSize = 11.sp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
             ContextActionRow(
                 icon = Icons.Rounded.PushPin,
@@ -88,6 +95,21 @@ fun AppContextMenuDialog(
                 label = if (isHidden) "Sacar de Bóveda Privada" else "Ocultar en Bóveda Privada",
                 tint = tokens.accent,
                 onClick = onToggleHidden
+            )
+
+            // Shizuku Power Actions
+            ContextActionRow(
+                icon = Icons.Rounded.AcUnit,
+                label = if (shizukuReady) "Congelar app (Shizuku Modo Dios)" else "Congelar app (Requiere Shizuku)",
+                tint = Color(0xFF38BDF8),
+                onClick = onFreezeViaShizuku
+            )
+
+            ContextActionRow(
+                icon = Icons.Rounded.StopCircle,
+                label = if (shizukuReady) "Forzar detención (Shizuku)" else "Forzar detención (Requiere Shizuku)",
+                tint = Color(0xFFF59E0B),
+                onClick = onForceStopViaShizuku
             )
 
             if (folders.isNotEmpty()) {
@@ -124,7 +146,7 @@ fun AppContextMenuDialog(
                 ContextActionRow(
                     icon = Icons.Rounded.DeleteOutline,
                     label = "Desinstalar",
-                    tint = Color(0xFFFB7185),
+                    tint = Color(0xFFF43F5E),
                     onClick = onUninstall
                 )
             }
@@ -133,12 +155,7 @@ fun AppContextMenuDialog(
 }
 
 @Composable
-private fun ContextActionRow(
-    icon: ImageVector,
-    label: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
+private fun ContextActionRow(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
     val tokens = LocalTitaniumTokens.current
     Row(
         modifier = Modifier
@@ -146,7 +163,7 @@ private fun ContextActionRow(
             .clip(RoundedCornerShape(14.dp))
             .background(tokens.cardSurface)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
@@ -156,27 +173,16 @@ private fun ContextActionRow(
 }
 
 @Composable
-fun AccessibilityPermissionDialog(
-    onOpenSettings: () -> Unit,
-    onDismiss: () -> Unit
-) {
+fun AccessibilityPermissionDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Activa Gestos Pro en tu S25 Ultra") },
+        title = { Text("Activa Gestos Pro o Shizuku") },
         text = {
             Text(
-                "Para bloquear la pantalla con doble toque o bajar el panel de notificaciones sin root, activa \"Titanium Ultra Gestos Pro\" en Ajustes → Accesibilidad → Aplicaciones instaladas."
+                "Para bloquear la pantalla con doble toque o bajar notificaciones, autoriza Shizuku (Apex Shizuku Pro) o activa \"Titanium Ultra Gestos Pro\" en Ajustes → Accesibilidad → Aplicaciones instaladas."
             )
         },
-        confirmButton = {
-            Button(onClick = onOpenSettings) {
-                Text("Ir a Accesibilidad")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Ahora no")
-            }
-        }
+        confirmButton = { Button(onClick = onOpenSettings) { Text("Ir a Accesibilidad") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Ahora no") } }
     )
 }

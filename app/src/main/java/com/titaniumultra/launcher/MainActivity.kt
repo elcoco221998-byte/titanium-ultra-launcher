@@ -1,5 +1,9 @@
 package com.titaniumultra.launcher
 
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.MotionEvent
@@ -7,6 +11,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -42,6 +47,7 @@ import com.titaniumultra.launcher.ui.screens.PrivateVaultOverlay
 import com.titaniumultra.launcher.ui.screens.SPenAirCommandOverlay
 import com.titaniumultra.launcher.ui.screens.SPenQuickNoteOverlay
 import com.titaniumultra.launcher.ui.screens.SettingsOverlay
+import com.titaniumultra.launcher.ui.screens.ShizukuControlCenterOverlay
 import com.titaniumultra.launcher.ui.screens.UniversalSearchOverlay
 import com.titaniumultra.launcher.ui.theme.LocalTitaniumTokens
 import com.titaniumultra.launcher.ui.theme.TitaniumUltraTheme
@@ -52,12 +58,53 @@ class MainActivity : FragmentActivity() {
 
     private val viewModel: LauncherViewModel by viewModels()
 
+    private lateinit var appWidgetManager: AppWidgetManager
+    private lateinit var appWidgetHost: AppWidgetHost
+    private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    private val configureWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
+        if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            viewModel.addHostedWidgetId(widgetId)
+        } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            appWidgetHost.deleteAppWidgetId(widgetId)
+        }
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    }
+
+    private val pickWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
+        if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            val info = appWidgetManager.getAppWidgetInfo(widgetId)
+            if (info?.configure != null) {
+                val cfgIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                    component = info.configure
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                }
+                runCatching { configureWidgetLauncher.launch(cfgIntent) }.onFailure {
+                    viewModel.addHostedWidgetId(widgetId)
+                }
+            } else {
+                viewModel.addHostedWidgetId(widgetId)
+            }
+        } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            appWidgetHost.deleteAppWidgetId(widgetId)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
+
+        appWidgetManager = AppWidgetManager.getInstance(applicationContext)
+        appWidgetHost = AppWidgetHost(applicationContext, APPWIDGET_HOST_ID)
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,15 +115,45 @@ class MainActivity : FragmentActivity() {
             ) {
                 TitaniumLauncherRoot(
                     activity = this,
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    appWidgetHost = appWidgetHost,
+                    appWidgetManager = appWidgetManager,
+                    onRequestAddWidget = ::launchWidgetPicker,
+                    onRemoveHostedWidget = { id ->
+                        appWidgetHost.deleteAppWidgetId(id)
+                        viewModel.removeHostedWidgetId(id)
+                    }
                 )
             }
         }
     }
 
+    private fun launchWidgetPicker() {
+        val allocatedId = appWidgetHost.allocateAppWidgetId()
+        pendingWidgetId = allocatedId
+        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, allocatedId)
+        }
+        runCatching { pickWidgetLauncher.launch(pickIntent) }.onFailure {
+            appWidgetHost.deleteAppWidgetId(allocatedId)
+            viewModel.showBanner("No se pudo abrir el selector de widgets")
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        runCatching { appWidgetHost.startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { appWidgetHost.stopListening() }
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.reloadApps()
+        viewModel.refreshShizuku()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -93,17 +170,23 @@ class MainActivity : FragmentActivity() {
             val type = ev.getToolType(idx)
             type == MotionEvent.TOOL_TYPE_STYLUS || type == MotionEvent.TOOL_TYPE_ERASER
         }
-        if (isStylusHover) {
-            viewModel.onSPenDetected(true)
-        }
+        if (isStylusHover) viewModel.onSPenDetected(true)
         return super.dispatchGenericMotionEvent(ev)
+    }
+
+    companion object {
+        private const val APPWIDGET_HOST_ID = 2505
     }
 }
 
 @Composable
 private fun TitaniumLauncherRoot(
     activity: FragmentActivity,
-    viewModel: LauncherViewModel
+    viewModel: LauncherViewModel,
+    appWidgetHost: AppWidgetHost,
+    appWidgetManager: AppWidgetManager,
+    onRequestAddWidget: () -> Unit,
+    onRemoveHostedWidget: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val tokens = LocalTitaniumTokens.current
@@ -120,6 +203,10 @@ private fun TitaniumLauncherRoot(
     Box(modifier = Modifier.fillMaxSize()) {
         HomeScreen(
             uiState = uiState,
+            appWidgetHost = appWidgetHost,
+            appWidgetManager = appWidgetManager,
+            onRequestAddWidget = onRequestAddWidget,
+            onRemoveHostedWidget = onRemoveHostedWidget,
             onLaunchApp = viewModel::launchApp,
             onLongPressApp = viewModel::openAppContextMenu,
             onOpenOverlay = viewModel::openOverlay,
@@ -129,6 +216,7 @@ private fun TitaniumLauncherRoot(
             },
             onExecuteGesture = viewModel::executeGesture,
             onToggleFlashlight = viewModel::toggleFlashlight,
+            onTogglePomodoro = viewModel::togglePomodoro,
             onRefreshWeather = { viewModel.refreshWeather() },
             onOpenCalendar = viewModel::openCalendar,
             onOpenClock = viewModel::openClock,
@@ -208,6 +296,31 @@ private fun TitaniumLauncherRoot(
         }
 
         AnimatedVisibility(
+            visible = uiState.activeOverlay == LauncherOverlay.ShizukuCenter,
+            enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it / 3 }) + fadeOut()
+        ) {
+            ShizukuControlCenterOverlay(
+                uiState = uiState,
+                onRequestPermission = viewModel::requestShizukuPermission,
+                onOpenShizukuApp = viewModel::openShizukuApp,
+                onRefreshState = viewModel::refreshShizuku,
+                onSetRefreshRate = viewModel::shizukuSetRefreshRate,
+                onSetAnimScale = viewModel::shizukuSetAnimScale,
+                onSetDensity = viewModel::shizukuSetDensity,
+                onRamBoost = viewModel::shizukuRamBoost,
+                onCaptureScreenshot = viewModel::shizukuCaptureScreenshot,
+                onForceDoze = viewModel::shizukuForceDoze,
+                onFreezeApp = viewModel::shizukuFreezeApp,
+                onUnfreezeApp = viewModel::shizukuUnfreezeApp,
+                onForceStopApp = viewModel::shizukuForceStopApp,
+                onExecCommand = viewModel::shizukuExecCommand,
+                onClearTerminal = viewModel::shizukuClearTerminal,
+                onClose = viewModel::closeOverlays
+            )
+        }
+
+        AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.PrivateVault,
             enter = fadeIn(),
             exit = fadeOut()
@@ -238,7 +351,10 @@ private fun TitaniumLauncherRoot(
         ) {
             SettingsOverlay(
                 settings = uiState.settings,
+                shizukuReady = uiState.shizukuState.isReady,
                 onUpdateTheme = viewModel::updateThemeMode,
+                onUpdateGpuShader = viewModel::updateGpuShaderMode,
+                onUpdateIconTint = viewModel::updateIconTintMode,
                 onUpdateAccent = viewModel::updateAccentPreset,
                 onUpdateScrim = viewModel::updateWallpaperScrim,
                 onUpdateDynamicEffects = viewModel::updateDynamicEffects,
@@ -251,6 +367,8 @@ private fun TitaniumLauncherRoot(
                 onUpdateWeatherCity = viewModel::updateWeatherCity,
                 onUpdateGestures = viewModel::updateGestures,
                 onUpdateBiometricVault = viewModel::setBiometricVaultEnabled,
+                onApplyWallpaperPreset = viewModel::applyWallpaperPreset,
+                onOpenShizukuCenter = { viewModel.openOverlay(LauncherOverlay.ShizukuCenter) },
                 onOpenHomeSettings = viewModel::openHomeLauncherSettings,
                 onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
                 onClose = viewModel::closeOverlays
@@ -262,11 +380,15 @@ private fun TitaniumLauncherRoot(
                 app = selectedApp,
                 isFavorite = uiState.favoriteApps.any { it.packageName == selectedApp.packageName },
                 isHidden = selectedApp.packageName in uiState.settings.hiddenPackages,
+                shizukuReady = uiState.shizukuState.isReady,
                 folders = uiState.settings.folders,
                 iconShape = uiState.settings.iconShape,
+                iconTintMode = uiState.settings.iconTintMode,
                 onToggleFavorite = { viewModel.toggleFavorite(selectedApp.packageName) },
                 onToggleFolder = { folderId -> viewModel.toggleAppInFolder(folderId, selectedApp.packageName) },
                 onToggleHidden = { viewModel.toggleHiddenInVault(selectedApp.packageName) },
+                onFreezeViaShizuku = { viewModel.shizukuFreezeApp(selectedApp.packageName) },
+                onForceStopViaShizuku = { viewModel.shizukuForceStopApp(selectedApp.packageName) },
                 onAppInfo = { viewModel.openAppInfo(selectedApp.packageName) },
                 onUninstall = { viewModel.uninstallApp(selectedApp.packageName) },
                 onDismiss = viewModel::dismissAppContextMenu

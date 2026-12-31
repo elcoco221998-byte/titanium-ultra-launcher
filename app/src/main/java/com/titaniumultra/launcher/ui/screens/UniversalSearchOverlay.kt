@@ -170,6 +170,43 @@ fun UniversalSearchOverlay(
                 }
             }
 
+            // 1b. Live Unit & Currency Converter Card
+            if (result.unitConversion != null) {
+                item(key = "unit_conversion") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(tokens.accentSecondary.copy(alpha = 0.18f))
+                            .border(1.dp, tokens.accentSecondary.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                            .clickable {
+                                clipboard.setText(AnnotatedString(result.unitConversion))
+                                onCopyFeedback("Conversión copiada: ${result.unitConversion}")
+                            }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Public,
+                            contentDescription = "Conversor",
+                            tint = tokens.accentSecondary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "${result.query} =", color = tokens.textSecondary, fontSize = 12.sp)
+                            Text(
+                                text = result.unitConversion,
+                                color = tokens.textPrimary,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copiar", tint = tokens.accentSecondary, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+
             // 2. Quick Commands
             if (result.matchingCommands.isNotEmpty()) {
                 item(key = "commands_header") {

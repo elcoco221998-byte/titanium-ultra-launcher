@@ -221,13 +221,16 @@ fun LiquidGlassCard(
 @Composable
 fun DynamicTitaniumIsland(
     telemetry: DeviceTelemetry,
+    pomodoro: com.titaniumultra.launcher.data.PomodoroState,
+    shizukuReady: Boolean,
     isSPenDetected: Boolean,
     onMediaPlayPause: () -> Unit,
     onMediaPrev: () -> Unit,
     onMediaNext: () -> Unit,
+    onTogglePomodoro: () -> Unit,
     onToggleFlashlight: () -> Unit,
+    onOpenShizuku: () -> Unit,
     onOpenWifi: () -> Unit,
-    onOpenBluetooth: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenSPenNote: () -> Unit,
     onOpenCamera: () -> Unit,
@@ -252,14 +255,17 @@ fun DynamicTitaniumIsland(
 
     val shape = RoundedCornerShape(if (expanded) 28.dp else 999.dp)
     val borderBrush = Brush.horizontalGradient(
-        listOf(tokens.accent.copy(alpha = 0.7f), tokens.accentSecondary.copy(alpha = 0.65f))
+        listOf(
+            if (shizukuReady) Color(0xFF10B981) else tokens.accent.copy(alpha = 0.75f),
+            tokens.accentSecondary.copy(alpha = 0.7f)
+        )
     )
 
     Column(
         modifier = modifier
             .clip(shape)
             .background(tokens.islandSurface)
-            .border(1.dp, borderBrush, shape)
+            .border(1.1.dp, borderBrush, shape)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.74f,
@@ -278,30 +284,34 @@ fun DynamicTitaniumIsland(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Live animated audio / pulse visualizer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.height(16.dp)
             ) {
                 listOf(bar1, bar2, bar3).forEach { h ->
-                    val actualH = if (telemetry.isMusicPlaying) h else (h * 0.45f)
+                    val actualH = if (telemetry.isMusicPlaying || pomodoro.isRunning) h else (h * 0.45f)
                     Box(
                         modifier = Modifier
                             .width(3.dp)
                             .height(actualH.dp)
                             .clip(CircleShape)
-                            .background(tokens.accent)
+                            .background(if (pomodoro.isRunning) Color(0xFFF59E0B) else tokens.accent)
                     )
                 }
             }
 
             Text(
-                text = if (isSPenDetected) "S-PEN ULTRA" else "S25 ULTRA",
-                color = tokens.textPrimary,
+                text = when {
+                    pomodoro.isRunning -> "ENFOQUE ${pomodoro.formattedTime}"
+                    isSPenDetected -> "S-PEN ULTRA"
+                    shizukuReady -> "SHIZUKU APEX"
+                    else -> "S25 ULTRA"
+                },
+                color = if (pomodoro.isRunning) Color(0xFFF59E0B) else tokens.textPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp
+                letterSpacing = 1.1.sp
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -320,15 +330,14 @@ fun DynamicTitaniumIsland(
             }
         }
 
-        // Expanded Live Capsule Body
         AnimatedVisibility(visible = expanded) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Media Deck
+                // Media Deck + Focus Pomodoro Trigger
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -338,17 +347,17 @@ fun DynamicTitaniumIsland(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (telemetry.isMusicPlaying) "Reproduciendo audio" else "Control Multimedia",
+                            text = if (telemetry.isMusicPlaying) "Audio en vivo" else "Control Multimedia",
                             color = tokens.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "${telemetry.chargingLabel} · ${String.format(java.util.Locale.US, "%.1f", telemetry.batteryTempC)}°C",
+                            text = "${String.format(java.util.Locale.US, "%.1f", telemetry.cpuPeakGhz)} GHz · ${String.format(java.util.Locale.US, "%.1f", telemetry.batteryTempC)}°C · ${String.format(java.util.Locale.US, "%.1f", telemetry.batteryWatts)}W",
                             color = tokens.textSecondary,
-                            fontSize = 11.sp
+                            fontSize = 10.sp
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -362,6 +371,31 @@ fun DynamicTitaniumIsland(
                     }
                 }
 
+                // Focus Pomodoro Strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(tokens.cardSurface)
+                        .clickable { onTogglePomodoro() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (pomodoro.isRunning) "⏱ Enfoque activo: ${pomodoro.formattedTime}" else "⏱ Iniciar Pomodoro (${pomodoro.formattedTime})",
+                        color = if (pomodoro.isRunning) Color(0xFFF59E0B) else tokens.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (pomodoro.isRunning) "Pausar" else "Iniciar",
+                        color = tokens.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 // Quick Orbs Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -373,8 +407,11 @@ fun DynamicTitaniumIsland(
                         active = telemetry.isFlashlightOn,
                         onClick = onToggleFlashlight
                     )
+                    IslandQuickOrb(Icons.Rounded.Bolt, "Shizuku", shizukuReady) {
+                        expanded = false
+                        onOpenShizuku()
+                    }
                     IslandQuickOrb(Icons.Rounded.Wifi, "Wi-Fi", false, onOpenWifi)
-                    IslandQuickOrb(Icons.Rounded.Bluetooth, "BT", false, onOpenBluetooth)
                     IslandQuickOrb(Icons.Rounded.Draw, "S-Pen", isSPenDetected) {
                         expanded = false
                         onOpenSPenNote()

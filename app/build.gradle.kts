@@ -13,8 +13,8 @@ android {
         applicationId = "com.titaniumultra.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0-HyperUltra"
+        versionCode = 3
+        versionName = "3.0.0-ApexShizuku"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -65,6 +65,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     packaging {
@@ -92,6 +93,10 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+
+    // Official Rikka Shizuku SDK for elevated ADB/System privileges without root
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")

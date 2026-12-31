@@ -27,8 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.titaniumultra.launcher.data.AppEntry
 import com.titaniumultra.launcher.data.IconShapeStyle
+import com.titaniumultra.launcher.data.IconTintMode
 import com.titaniumultra.launcher.ui.theme.LocalTitaniumTokens
 
 fun iconShapeFor(style: IconShapeStyle): Shape = when (style) {
@@ -59,6 +63,7 @@ fun AppIconView(
     app: AppEntry,
     size: Dp,
     shapeStyle: IconShapeStyle,
+    tintMode: IconTintMode = IconTintMode.ORIGINAL,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalTitaniumTokens.current
@@ -74,6 +79,14 @@ fun AppIconView(
         IconShapeStyle.NEON_RIM -> 1.6.dp
         IconShapeStyle.GLASS_TILE -> 1.1.dp
         else -> 0.8.dp
+    }
+
+    val iconColorFilter = remember(tintMode, tokens.accent) {
+        when (tintMode) {
+            IconTintMode.ORIGINAL -> null
+            IconTintMode.MONOCHROME_TITANIUM -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+            IconTintMode.ACCENT_GLASS -> ColorFilter.tint(tokens.accent.copy(alpha = 0.45f), BlendMode.SrcAtop)
+        }
     }
 
     Box(
@@ -93,6 +106,7 @@ fun AppIconView(
                 bitmap = app.icon,
                 contentDescription = app.label,
                 contentScale = ContentScale.Crop,
+                colorFilter = iconColorFilter,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(if (shapeStyle == IconShapeStyle.GLASS_TILE || shapeStyle == IconShapeStyle.NEON_RIM) 3.dp else 0.dp)
@@ -118,6 +132,7 @@ fun BouncyAppTile(
     showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    tintMode: IconTintMode = IconTintMode.ORIGINAL,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalTitaniumTokens.current
@@ -148,7 +163,8 @@ fun BouncyAppTile(
         AppIconView(
             app = app,
             size = iconSize,
-            shapeStyle = shapeStyle
+            shapeStyle = shapeStyle,
+            tintMode = tintMode
         )
         if (showLabel) {
             Spacer(modifier = Modifier.height(6.dp))

@@ -16,7 +16,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "titanium_ultra_launcher_v2_prefs"
+    name = "titanium_ultra_launcher_v3_prefs"
 )
 
 class SettingsRepository(private val context: Context) {
@@ -27,16 +27,19 @@ class SettingsRepository(private val context: Context) {
     }
 
     private object Keys {
-        val THEME_MODE = stringPreferencesKey("theme_mode_v2")
-        val ACCENT_PRESET = stringPreferencesKey("accent_preset_v2")
+        val THEME_MODE = stringPreferencesKey("theme_mode_v3")
+        val GPU_SHADER = stringPreferencesKey("gpu_shader_v3")
+        val ICON_TINT = stringPreferencesKey("icon_tint_v3")
+        val ACCENT_PRESET = stringPreferencesKey("accent_preset_v3")
         val WALLPAPER_SCRIM = floatPreferencesKey("wallpaper_scrim")
         val ENABLE_AURORA = booleanPreferencesKey("enable_aurora")
+        val ENABLE_EDGE_LIGHTING = booleanPreferencesKey("enable_edge_lighting")
         val ENABLE_PARALLAX = booleanPreferencesKey("enable_parallax")
         val ENABLE_DYNAMIC_ISLAND = booleanPreferencesKey("enable_dynamic_island")
         val ENABLE_HAPTICS = booleanPreferencesKey("enable_haptics")
         val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
         val ICON_SIZE_DP = intPreferencesKey("icon_size_dp")
-        val ICON_SHAPE = stringPreferencesKey("icon_shape_v2")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape_v3")
         val SHOW_APP_LABELS = booleanPreferencesKey("show_app_labels")
         val USE_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
         val SHOW_TELEMETRY = booleanPreferencesKey("show_telemetry")
@@ -58,16 +61,22 @@ class SettingsRepository(private val context: Context) {
         val NOTES_JSON = stringPreferencesKey("notes_json")
         val SKETCH_JSON = stringPreferencesKey("sketch_json")
         val LAUNCH_COUNTS_JSON = stringPreferencesKey("launch_counts_json")
+        val WIDGET_IDS_JSON = stringPreferencesKey("widget_ids_json")
     }
 
     val settingsFlow: Flow<LauncherSettings> = context.launcherDataStore.data.map { prefs ->
         LauncherSettings(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.LIQUID_TITANIUM,
+            gpuShaderMode = prefs[Keys.GPU_SHADER]?.let { runCatching { GpuShaderMode.valueOf(it) }.getOrNull() }
+                ?: GpuShaderMode.QUANTUM_AURORA,
+            iconTintMode = prefs[Keys.ICON_TINT]?.let { runCatching { IconTintMode.valueOf(it) }.getOrNull() }
+                ?: IconTintMode.ORIGINAL,
             accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() }
                 ?: AccentPreset.ELECTRIC_CYAN,
-            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.68f,
+            wallpaperScrimAlpha = prefs[Keys.WALLPAPER_SCRIM] ?: 0.65f,
             enableAuroraBackground = prefs[Keys.ENABLE_AURORA] ?: true,
+            enableEdgeLighting = prefs[Keys.ENABLE_EDGE_LIGHTING] ?: true,
             enable3DParallax = prefs[Keys.ENABLE_PARALLAX] ?: true,
             enableDynamicIsland = prefs[Keys.ENABLE_DYNAMIC_ISLAND] ?: true,
             enableHaptics = prefs[Keys.ENABLE_HAPTICS] ?: true,
@@ -99,7 +108,8 @@ class SettingsRepository(private val context: Context) {
             folders = decodeOrDefault(prefs[Keys.FOLDERS_JSON], emptyList()),
             notes = decodeOrDefault(prefs[Keys.NOTES_JSON], emptyList()),
             sketchStrokes = decodeOrDefault(prefs[Keys.SKETCH_JSON], emptyList()),
-            launchCounts = decodeOrDefault(prefs[Keys.LAUNCH_COUNTS_JSON], emptyMap())
+            launchCounts = decodeOrDefault(prefs[Keys.LAUNCH_COUNTS_JSON], emptyMap()),
+            hostedWidgetIds = decodeOrDefault(prefs[Keys.WIDGET_IDS_JSON], emptyList())
         )
     }
 
@@ -112,6 +122,14 @@ class SettingsRepository(private val context: Context) {
         context.launcherDataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
+    suspend fun updateGpuShaderMode(mode: GpuShaderMode) {
+        context.launcherDataStore.edit { it[Keys.GPU_SHADER] = mode.name }
+    }
+
+    suspend fun updateIconTintMode(mode: IconTintMode) {
+        context.launcherDataStore.edit { it[Keys.ICON_TINT] = mode.name }
+    }
+
     suspend fun updateAccentPreset(preset: AccentPreset) {
         context.launcherDataStore.edit { it[Keys.ACCENT_PRESET] = preset.name }
     }
@@ -122,12 +140,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun updateDynamicEffects(
         aurora: Boolean? = null,
+        edgeLighting: Boolean? = null,
         parallax: Boolean? = null,
         dynamicIsland: Boolean? = null,
         haptics: Boolean? = null
     ) {
         context.launcherDataStore.edit { prefs ->
             aurora?.let { prefs[Keys.ENABLE_AURORA] = it }
+            edgeLighting?.let { prefs[Keys.ENABLE_EDGE_LIGHTING] = it }
             parallax?.let { prefs[Keys.ENABLE_PARALLAX] = it }
             dynamicIsland?.let { prefs[Keys.ENABLE_DYNAMIC_ISLAND] = it }
             haptics?.let { prefs[Keys.ENABLE_HAPTICS] = it }
@@ -201,13 +221,6 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    suspend fun clearVaultPin() {
-        context.launcherDataStore.edit { prefs ->
-            prefs.remove(Keys.VAULT_PIN_SALT)
-            prefs.remove(Keys.VAULT_PIN_HASH)
-        }
-    }
-
     suspend fun saveFavorites(packages: List<String>) {
         context.launcherDataStore.edit { it[Keys.FAVORITES_JSON] = json.encodeToString(packages.distinct()) }
     }
@@ -226,6 +239,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun saveSketchStrokes(strokes: List<SketchStroke>) {
         context.launcherDataStore.edit { it[Keys.SKETCH_JSON] = json.encodeToString(strokes) }
+    }
+
+    suspend fun saveHostedWidgetIds(ids: List<Int>) {
+        context.launcherDataStore.edit { it[Keys.WIDGET_IDS_JSON] = json.encodeToString(ids.distinct()) }
     }
 
     suspend fun incrementLaunchCount(packageName: String) {

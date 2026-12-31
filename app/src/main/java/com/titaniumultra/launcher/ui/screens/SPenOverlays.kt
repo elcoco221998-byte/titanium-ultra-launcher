@@ -127,6 +127,7 @@ fun SPenAirCommandOverlay(
     val actions = remember {
         listOf(
             OrbitalAction(Icons.Rounded.Brush, "S-Pen Studio") { onSelectOverlay(LauncherOverlay.SPenQuickNote) },
+            OrbitalAction(Icons.Rounded.AutoAwesome, "Shizuku Pro") { onSelectOverlay(LauncherOverlay.ShizukuCenter) },
             OrbitalAction(Icons.Rounded.Search, "Buscar") { onSelectOverlay(LauncherOverlay.UniversalSearch) },
             OrbitalAction(Icons.Rounded.Lock, "Bóveda") { onSelectOverlay(LauncherOverlay.PrivateVault) },
             OrbitalAction(Icons.Rounded.FlashlightOn, "Linterna") {
@@ -137,7 +138,7 @@ fun SPenAirCommandOverlay(
                 onOpenCamera()
                 onClose()
             },
-            OrbitalAction(Icons.Rounded.Tune, "Estudio") { onSelectOverlay(LauncherOverlay.Settings) }
+            OrbitalAction(Icons.Rounded.Tune, "Studio v3") { onSelectOverlay(LauncherOverlay.Settings) }
         )
     }
 

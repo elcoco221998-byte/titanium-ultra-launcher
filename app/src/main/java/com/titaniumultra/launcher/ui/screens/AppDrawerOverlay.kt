@@ -238,6 +238,7 @@ fun AppDrawerOverlay(
                                 app = app,
                                 iconSize = settings.iconSizeDp.dp,
                                 shapeStyle = settings.iconShape,
+                                tintMode = settings.iconTintMode,
                                 showLabel = settings.showAppLabels,
                                 onClick = { onLaunchApp(app) },
                                 onLongClick = { onLongPressApp(app) }

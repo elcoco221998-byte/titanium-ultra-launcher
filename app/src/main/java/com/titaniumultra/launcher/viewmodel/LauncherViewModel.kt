@@ -13,8 +13,11 @@ import com.titaniumultra.launcher.data.AppFolder
 import com.titaniumultra.launcher.data.AppRepository
 import com.titaniumultra.launcher.data.DeviceTelemetry
 import com.titaniumultra.launcher.data.GestureAction
+import com.titaniumultra.launcher.data.GpuShaderMode
 import com.titaniumultra.launcher.data.IconShapeStyle
+import com.titaniumultra.launcher.data.IconTintMode
 import com.titaniumultra.launcher.data.LauncherSettings
+import com.titaniumultra.launcher.data.PomodoroState
 import com.titaniumultra.launcher.data.QuickNote
 import com.titaniumultra.launcher.data.SettingsRepository
 import com.titaniumultra.launcher.data.SketchStroke
@@ -23,9 +26,14 @@ import com.titaniumultra.launcher.data.UniversalSearchResult
 import com.titaniumultra.launcher.data.WeatherSnapshot
 import com.titaniumultra.launcher.engine.UniversalSearchEngine
 import com.titaniumultra.launcher.engine.VaultCrypto
+import com.titaniumultra.launcher.shizuku.ShizukuManager
+import com.titaniumultra.launcher.shizuku.ShizukuState
 import com.titaniumultra.launcher.system.DeviceTelemetryProvider
 import com.titaniumultra.launcher.system.TitaniumAccessibilityService
+import com.titaniumultra.launcher.system.WallpaperGenerator
+import com.titaniumultra.launcher.system.WallpaperPreset
 import com.titaniumultra.launcher.system.WeatherService
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +50,7 @@ sealed interface LauncherOverlay {
     data object UniversalSearch : LauncherOverlay
     data object SPenAirMenu : LauncherOverlay
     data object SPenQuickNote : LauncherOverlay
+    data object ShizukuCenter : LauncherOverlay
     data object PrivateVault : LauncherOverlay
     data object Settings : LauncherOverlay
 }
@@ -51,6 +60,8 @@ data class LauncherUiState(
     val allApps: List<AppEntry> = emptyList(),
     val telemetry: DeviceTelemetry = DeviceTelemetry(),
     val weather: WeatherSnapshot = WeatherSnapshot(),
+    val shizukuState: ShizukuState = ShizukuState(),
+    val pomodoro: PomodoroState = PomodoroState(),
     val activeOverlay: LauncherOverlay = LauncherOverlay.None,
     val searchQuery: String = "",
     val searchResult: UniversalSearchResult = UniversalSearchResult(""),
@@ -126,14 +137,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepo = AppRepository(application)
     private val telemetryProvider = DeviceTelemetryProvider(application)
     private val weatherService = WeatherService()
+    private val shizukuManager = ShizukuManager(application)
 
     private val _uiState = MutableStateFlow(LauncherUiState())
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
 
     private var packageReceiver: BroadcastReceiver? = null
     private var lastLoadedWeatherCity: String? = null
+    private var pomodoroJob: Job? = null
 
     init {
+        shizukuManager.initialize()
+        observeShizuku()
         observeSettings()
         startTelemetryLoop()
         packageReceiver = appRepo.registerPackageChangeReceiver {
@@ -143,8 +158,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         super.onCleared()
+        shizukuManager.release()
+        pomodoroJob?.cancel()
         packageReceiver?.let {
             runCatching { getApplication<Application>().unregisterReceiver(it) }
+        }
+    }
+
+    private fun observeShizuku() {
+        viewModelScope.launch {
+            shizukuManager.state.collectLatest { st ->
+                _uiState.update { it.copy(shizukuState = st) }
+            }
         }
     }
 
@@ -193,7 +218,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             while (isActive) {
                 val snapshot = telemetryProvider.readTelemetry()
                 _uiState.update { it.copy(telemetry = snapshot) }
-                delay(3500L)
+                delay(2500L)
             }
         }
     }
@@ -204,6 +229,155 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    // --- Live Focus Pomodoro in Dynamic Island ---
+    fun togglePomodoro() {
+        haptic(true)
+        val current = _uiState.value.pomodoro
+        if (current.isRunning) {
+            pomodoroJob?.cancel()
+            _uiState.update { it.copy(pomodoro = current.copy(isRunning = false)) }
+            showBanner("Enfoque pausado")
+        } else {
+            _uiState.update { it.copy(pomodoro = current.copy(isRunning = true)) }
+            pomodoroJob?.cancel()
+            pomodoroJob = viewModelScope.launch {
+                while (isActive && _uiState.value.pomodoro.remainingSeconds > 0) {
+                    delay(1000L)
+                    _uiState.update { st ->
+                        val nextSec = (st.pomodoro.remainingSeconds - 1).coerceAtLeast(0)
+                        st.copy(pomodoro = st.pomodoro.copy(remainingSeconds = nextSec, isRunning = nextSec > 0))
+                    }
+                }
+                if (_uiState.value.pomodoro.remainingSeconds == 0) {
+                    haptic(true)
+                    showBanner("¡Sesión de enfoque completada!")
+                }
+            }
+            showBanner("Pomodoro activo en Isla Dinámica")
+        }
+    }
+
+    fun resetPomodoro(minutes: Int = 25) {
+        pomodoroJob?.cancel()
+        val secs = minutes * 60
+        _uiState.update {
+            it.copy(pomodoro = PomodoroState(isRunning = false, remainingSeconds = secs, totalSeconds = secs))
+        }
+    }
+
+    // --- Shizuku God-Mode Actions ---
+    fun refreshShizuku() {
+        shizukuManager.refreshState()
+        if (_uiState.value.shizukuState.isReady) {
+            viewModelScope.launch { shizukuManager.refreshFrozenPackages() }
+        }
+    }
+
+    fun requestShizukuPermission() {
+        haptic(true)
+        shizukuManager.requestPermission()
+    }
+
+    fun openShizukuApp() = telemetryProvider.openShizukuApp()
+
+    fun shizukuSetRefreshRate(mode: String) = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.setRefreshRate(mode)
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuSetAnimScale(scale: Float) = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.setAnimationScale(scale)
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuSetDensity(dpi: Int?) = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.setDensity(dpi)
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuRamBoost() = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.turboRamBoost()
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuCaptureScreenshot() = viewModelScope.launch {
+        haptic(true)
+        closeOverlays()
+        delay(280L)
+        val res = shizukuManager.captureScreenshot()
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuForceDoze() = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.forceDoze()
+        showBanner(res.getOrElse { "Activa y autoriza Shizuku primero" })
+    }
+
+    fun shizukuFreezeApp(packageName: String) = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.freezeApp(packageName)
+        dismissAppContextMenu()
+        if (res.isSuccess) {
+            reloadApps()
+            showBanner("App congelada vía Shizuku")
+        } else {
+            showBanner("Autoriza Shizuku para congelar apps")
+        }
+    }
+
+    fun shizukuUnfreezeApp(packageName: String) = viewModelScope.launch {
+        haptic(false)
+        val res = shizukuManager.unfreezeApp(packageName)
+        if (res.isSuccess) {
+            reloadApps()
+            showBanner("App descongelada")
+        } else {
+            showBanner("Error al descongelar")
+        }
+    }
+
+    fun shizukuForceStopApp(packageName: String) = viewModelScope.launch {
+        haptic(true)
+        val res = shizukuManager.forceStopApp(packageName)
+        dismissAppContextMenu()
+        showBanner(if (res.isSuccess) "Proceso detenido vía Shizuku" else "Autoriza Shizuku primero")
+    }
+
+    fun shizukuExecCommand(cmd: String) = viewModelScope.launch {
+        haptic(false)
+        val res = shizukuManager.exec(cmd)
+        if (res.isFailure) showBanner("Conecta Shizuku para ejecutar comandos")
+    }
+
+    fun shizukuClearTerminal() = shizukuManager.clearTerminal()
+
+    // --- Procedural QHD+ Wallpaper Studio ---
+    fun applyWallpaperPreset(preset: WallpaperPreset) = viewModelScope.launch {
+        haptic(true)
+        showBanner("Generando fondo QHD+ ${preset.title}...")
+        val res = WallpaperGenerator.applyProceduralWallpaper(getApplication(), preset)
+        showBanner(if (res.isSuccess) "Fondo ${preset.title} aplicado en tu S25 Ultra" else "No se pudo aplicar el fondo")
+    }
+
+    // --- Hosted Android AppWidgets ---
+    fun addHostedWidgetId(widgetId: Int) = viewModelScope.launch {
+        val updated = (_uiState.value.settings.hostedWidgetIds + widgetId).distinct()
+        settingsRepo.saveHostedWidgetIds(updated)
+        showBanner("Widget Android agregado al Hub")
+    }
+
+    fun removeHostedWidgetId(widgetId: Int) = viewModelScope.launch {
+        val updated = _uiState.value.settings.hostedWidgetIds.filterNot { it == widgetId }
+        settingsRepo.saveHostedWidgetIds(updated)
+        showBanner("Widget eliminado")
+    }
+
+    // --- Media ---
     fun mediaPlayPause() {
         haptic(true)
         telemetryProvider.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
@@ -231,6 +405,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openOverlay(overlay: LauncherOverlay) {
         haptic(false)
+        if (overlay == LauncherOverlay.ShizukuCenter) refreshShizuku()
         _uiState.update { state ->
             val shouldLockVault = overlay != LauncherOverlay.PrivateVault
             state.copy(
@@ -278,9 +453,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         haptic(false)
         val launched = appRepo.launchApp(app)
         if (launched) {
-            viewModelScope.launch {
-                settingsRepo.incrementLaunchCount(app.packageName)
-            }
+            viewModelScope.launch { settingsRepo.incrementLaunchCount(app.packageName) }
             closeOverlays()
         } else {
             showBanner("No se pudo abrir ${app.label}")
@@ -324,8 +497,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             settingsRepo.saveHiddenPackages(hidden)
             if (nowHidden) {
-                val favs = _uiState.value.settings.favoritePackages.filterNot { it == packageName }
-                settingsRepo.saveFavorites(favs)
+                settingsRepo.saveFavorites(_uiState.value.settings.favoritePackages.filterNot { it == packageName })
             }
             dismissAppContextMenu()
             showBanner(if (nowHidden) "App oculta en Bóveda Privada" else "App restaurada al cajón")
@@ -350,12 +522,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            val folder = AppFolder(
-                id = UUID.randomUUID().toString(),
-                name = trimmed,
-                packageNames = emptyList(),
-                accentHex = accentHex
-            )
+            val folder = AppFolder(UUID.randomUUID().toString(), trimmed, emptyList(), accentHex)
             settingsRepo.saveFolders(_uiState.value.settings.folders + folder)
             showBanner("Carpeta \"$trimmed\" creada")
         }
@@ -363,8 +530,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun deleteFolder(folderId: String) {
         viewModelScope.launch {
-            val updated = _uiState.value.settings.folders.filterNot { it.id == folderId }
-            settingsRepo.saveFolders(updated)
+            settingsRepo.saveFolders(_uiState.value.settings.folders.filterNot { it.id == folderId })
             if (_uiState.value.openedFolderId == folderId) openFolder(null)
             showBanner("Carpeta eliminada")
         }
@@ -387,11 +553,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            val note = QuickNote(
-                id = UUID.randomUUID().toString(),
-                text = trimmed,
-                createdAtMillis = System.currentTimeMillis()
-            )
+            val note = QuickNote(UUID.randomUUID().toString(), trimmed, System.currentTimeMillis())
             settingsRepo.saveNotes(listOf(note) + _uiState.value.settings.notes)
         }
     }
@@ -412,14 +574,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun saveSketchStrokes(strokes: List<SketchStroke>) {
-        viewModelScope.launch {
-            settingsRepo.saveSketchStrokes(strokes)
-        }
+        viewModelScope.launch { settingsRepo.saveSketchStrokes(strokes) }
     }
 
-    fun markVaultUnlocked() {
-        _uiState.update { it.copy(isVaultUnlocked = true) }
-    }
+    fun markVaultUnlocked() { _uiState.update { it.copy(isVaultUnlocked = true) } }
 
     fun verifyVaultPin(pin: String): Boolean {
         val s = _uiState.value.settings
@@ -436,10 +594,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setBiometricVaultEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepo.updateBiometricVaultEnabled(enabled)
-        }
+    fun setBiometricVaultEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepo.updateBiometricVaultEnabled(enabled)
     }
 
     fun toggleFlashlight() {
@@ -455,7 +611,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openWifiSettings() = telemetryProvider.openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
     fun openBluetoothSettings() = telemetryProvider.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
     fun openDisplaySettings() = telemetryProvider.openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
-    fun openBatterySettings() = telemetryProvider.openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
     fun openHomeLauncherSettings() = telemetryProvider.openHomeLauncherSettings()
     fun openAccessibilitySettings() {
         _uiState.update { it.copy(showAccessibilityPrompt = false) }
@@ -485,22 +640,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             GestureAction.UNIVERSAL_SEARCH -> openOverlay(LauncherOverlay.UniversalSearch)
             GestureAction.SPEN_NOTE -> openOverlay(LauncherOverlay.SPenQuickNote)
             GestureAction.SPEN_MENU -> openOverlay(LauncherOverlay.SPenAirMenu)
+            GestureAction.SHIZUKU_CENTER -> openOverlay(LauncherOverlay.ShizukuCenter)
             GestureAction.PRIVATE_VAULT -> openOverlay(LauncherOverlay.PrivateVault)
             GestureAction.TOGGLE_FLASHLIGHT -> toggleFlashlight()
             GestureAction.OPEN_CAMERA -> openCamera()
             GestureAction.LOCK_SCREEN -> {
-                if (!TitaniumAccessibilityService.lockScreen()) {
-                    _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                viewModelScope.launch {
+                    val lockedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.lockScreenViaShizuku()
+                    if (!lockedViaShizuku && !TitaniumAccessibilityService.lockScreen()) {
+                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                    }
                 }
             }
             GestureAction.NOTIFICATIONS -> {
-                if (!TitaniumAccessibilityService.openNotifications()) {
-                    _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                viewModelScope.launch {
+                    val expandedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.expandNotificationsViaShizuku()
+                    if (!expandedViaShizuku && !TitaniumAccessibilityService.openNotifications()) {
+                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                    }
                 }
             }
             GestureAction.QUICK_SETTINGS -> {
-                if (!TitaniumAccessibilityService.openQuickSettings()) {
-                    _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                viewModelScope.launch {
+                    val expandedViaShizuku = _uiState.value.shizukuState.isReady && shizukuManager.expandQuickSettingsViaShizuku()
+                    if (!expandedViaShizuku && !TitaniumAccessibilityService.openQuickSettings()) {
+                        _uiState.update { it.copy(showAccessibilityPrompt = true) }
+                    }
                 }
             }
         }
@@ -508,26 +673,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun executeQuickCommand(commandId: String) {
         when (commandId) {
+            "shizuku" -> openOverlay(LauncherOverlay.ShizukuCenter)
+            "ramboost" -> { closeOverlays(); shizukuRamBoost() }
+            "hz120" -> { closeOverlays(); shizukuSetRefreshRate("120hz") }
+            "hz60" -> { closeOverlays(); shizukuSetRefreshRate("60hz") }
+            "turbo" -> { closeOverlays(); shizukuSetAnimScale(0.5f) }
+            "screenshot" -> shizukuCaptureScreenshot()
+            "focus" -> { closeOverlays(); togglePomodoro() }
             "flashlight" -> toggleFlashlight()
             "vault" -> openOverlay(LauncherOverlay.PrivateVault)
             "spen_note" -> openOverlay(LauncherOverlay.SPenQuickNote)
             "settings" -> openOverlay(LauncherOverlay.Settings)
-            "wifi" -> {
-                closeOverlays()
-                openWifiSettings()
-            }
-            "bluetooth" -> {
-                closeOverlays()
-                openBluetoothSettings()
-            }
-            "display" -> {
-                closeOverlays()
-                openDisplaySettings()
-            }
-            "battery" -> {
-                closeOverlays()
-                openBatterySettings()
-            }
+            "wifi" -> { closeOverlays(); openWifiSettings() }
+            "bluetooth" -> { closeOverlays(); openBluetoothSettings() }
+            "display" -> { closeOverlays(); openDisplaySettings() }
             "theme_cycle" -> {
                 val modes = ThemeMode.entries
                 val next = modes[(modes.indexOf(_uiState.value.settings.themeMode) + 1) % modes.size]
@@ -539,16 +698,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsRepo.updateThemeMode(mode) }
+    fun updateGpuShaderMode(mode: GpuShaderMode) = viewModelScope.launch { settingsRepo.updateGpuShaderMode(mode) }
+    fun updateIconTintMode(mode: IconTintMode) = viewModelScope.launch { settingsRepo.updateIconTintMode(mode) }
     fun updateAccentPreset(preset: AccentPreset) = viewModelScope.launch { settingsRepo.updateAccentPreset(preset) }
     fun updateWallpaperScrim(alpha: Float) = viewModelScope.launch { settingsRepo.updateWallpaperScrim(alpha) }
 
     fun updateDynamicEffects(
         aurora: Boolean? = null,
+        edgeLighting: Boolean? = null,
         parallax: Boolean? = null,
         dynamicIsland: Boolean? = null,
         haptics: Boolean? = null
     ) = viewModelScope.launch {
-        settingsRepo.updateDynamicEffects(aurora, parallax, dynamicIsland, haptics)
+        settingsRepo.updateDynamicEffects(aurora, edgeLighting, parallax, dynamicIsland, haptics)
     }
 
     fun updateDrawerColumns(cols: Int) = viewModelScope.launch { settingsRepo.updateDrawerColumns(cols) }
@@ -580,7 +742,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun showBanner(message: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(statusBanner = message) }
-            delay(2200L)
+            delay(2300L)
             _uiState.update { if (it.statusBanner == message) it.copy(statusBanner = null) else it }
         }
     }

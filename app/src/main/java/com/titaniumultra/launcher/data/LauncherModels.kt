@@ -53,6 +53,20 @@ enum class ThemeMode(val displayName: String, val subtitle: String) {
     MATERIAL_YOU_GLASS("Material You Glass", "Cristal prismático con colores de tu fondo")
 }
 
+enum class GpuShaderMode(val displayName: String, val subtitle: String) {
+    QUANTUM_AURORA("Quantum Fluid GPU", "Shader AGSL de fluido cuántico 120fps"),
+    CYBER_VORONOI("Cyber Matrix GPU", "Shader AGSL de pulsos holográficos"),
+    SOLAR_TITANIUM("Molten Titanium GPU", "Shader AGSL de metal líquido dorado"),
+    BLACKHOLE_COSMOS("Event Horizon GPU", "Shader AGSL de agujero negro OLED"),
+    OFF("Fondo nativo / Aurora Canvas", "Usa tu wallpaper con velo OLED")
+}
+
+enum class IconTintMode(val displayName: String) {
+    ORIGINAL("Originales"),
+    MONOCHROME_TITANIUM("Titanio Mono"),
+    ACCENT_GLASS("Cristal Acento")
+}
+
 enum class AccentPreset(val displayName: String, val colorHex: Long) {
     ELECTRIC_CYAN("Cian Eléctrico", 0xFF38BDF8),
     TITANIUM_SILVER("Titanio Puro", 0xFFE2E8F0),
@@ -79,16 +93,30 @@ enum class GestureAction(val displayName: String) {
     QUICK_SETTINGS("Ajustes rápidos"),
     SPEN_NOTE("S-Pen Studio"),
     SPEN_MENU("Órbita Air Command"),
+    SHIZUKU_CENTER("Centro Shizuku Pro"),
     PRIVATE_VAULT("Abrir Bóveda Privada"),
     TOGGLE_FLASHLIGHT("Encender/Apagar linterna"),
     OPEN_CAMERA("Abrir cámara")
 }
 
+data class PomodoroState(
+    val isRunning: Boolean = false,
+    val remainingSeconds: Int = 25 * 60,
+    val totalSeconds: Int = 25 * 60,
+    val label: String = "Enfoque Pro"
+) {
+    val formattedTime: String
+        get() = String.format(java.util.Locale.US, "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+}
+
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.LIQUID_TITANIUM,
+    val gpuShaderMode: GpuShaderMode = GpuShaderMode.QUANTUM_AURORA,
+    val iconTintMode: IconTintMode = IconTintMode.ORIGINAL,
     val accentPreset: AccentPreset = AccentPreset.ELECTRIC_CYAN,
-    val wallpaperScrimAlpha: Float = 0.68f,
+    val wallpaperScrimAlpha: Float = 0.65f,
     val enableAuroraBackground: Boolean = true,
+    val enableEdgeLighting: Boolean = true,
     val enable3DParallax: Boolean = true,
     val enableDynamicIsland: Boolean = true,
     val enableHaptics: Boolean = true,
@@ -115,7 +143,8 @@ data class LauncherSettings(
     val folders: List<AppFolder> = emptyList(),
     val notes: List<QuickNote> = emptyList(),
     val sketchStrokes: List<SketchStroke> = emptyList(),
-    val launchCounts: Map<String, Int> = emptyMap()
+    val launchCounts: Map<String, Int> = emptyMap(),
+    val hostedWidgetIds: List<Int> = emptyList()
 )
 
 data class DeviceTelemetry(
@@ -123,10 +152,16 @@ data class DeviceTelemetry(
     val isCharging: Boolean = false,
     val chargingLabel: String = "En batería",
     val batteryTempC: Float = 30.2f,
+    val batteryWatts: Float = 0f,
+    val batteryCurrentMa: Int = 0,
     val ramUsedGb: Float = 5.4f,
     val ramTotalGb: Float = 12.0f,
     val storageUsedGb: Float = 128f,
     val storageTotalGb: Float = 512f,
+    val cpuPeakGhz: Float = 2.4f,
+    val cpuLoadPercent: Int = 24,
+    val netDownKbps: Float = 0f,
+    val netUpKbps: Float = 0f,
     val isFlashlightOn: Boolean = false,
     val isMusicPlaying: Boolean = false
 )
@@ -153,6 +188,7 @@ data class QuickCommand(
 data class UniversalSearchResult(
     val query: String,
     val mathResult: String? = null,
+    val unitConversion: String? = null,
     val matchingCommands: List<QuickCommand> = emptyList(),
     val matchingApps: List<AppEntry> = emptyList()
 )
