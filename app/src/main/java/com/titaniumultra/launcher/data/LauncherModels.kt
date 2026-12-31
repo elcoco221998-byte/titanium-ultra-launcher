@@ -19,7 +19,7 @@ data class AppFolder(
     val id: String,
     val name: String,
     val packageNames: List<String> = emptyList(),
-    val accentHex: Long = 0xFF38BDF8
+    val accentHex: Long = 0xFF2563EB
 )
 
 @Serializable
@@ -40,48 +40,48 @@ data class SketchPoint(
 @Serializable
 data class SketchStroke(
     val points: List<SketchPoint>,
-    val colorArgb: Long = 0xFF38BDF8,
+    val colorArgb: Long = 0xFF1E40AF,
     val strokeWidth: Float = 6f,
-    val glow: Boolean = true
+    val glow: Boolean = false
 )
 
 enum class ThemeMode(val displayName: String, val subtitle: String) {
-    LIQUID_TITANIUM("Liquid Titanium", "Cristal líquido OLED + aurora azul cobalto"),
-    HYPER_NEON_CYBER("Hyper Neon HUD", "Cibernético OLED + neón cian y magenta"),
-    SOLAR_GOLD_ULTRA("Titanium Gold S25", "Titanio dorado ámbar + cristal champán"),
-    EMERALD_MATRIX("Plasma Esmeralda", "Onda plasma esmeralda sobre OLED puro"),
-    MATERIAL_YOU_GLASS("Material You Glass", "Cristal prismático con colores de tu fondo")
+    LUMINA_PEARL("Perla Cristal", "Blanco luminoso nacarado + azul cristal"),
+    SKY_DAYLIGHT("Cielo S25", "Celeste cristalino limpio y refrescante"),
+    SUNRISE_CORAL("Amanecer Coral", "Crema cálido solar + acento coral"),
+    MINT_BREEZE("Brisa Menta", "Blanco hielo fresco + verde menta"),
+    LAVENDER_SILK("Seda Lavanda", "Porcelana lila suave + violeta cristal"),
+    MATERIAL_YOU_LIGHT("Material You Claro", "Colores claros dinámicos de tu fondo")
 }
 
 enum class GpuShaderMode(val displayName: String, val subtitle: String) {
-    QUANTUM_AURORA("Quantum Fluid GPU", "Shader AGSL de fluido cuántico 120fps"),
-    CYBER_VORONOI("Cyber Matrix GPU", "Shader AGSL de pulsos holográficos"),
-    SOLAR_TITANIUM("Molten Titanium GPU", "Shader AGSL de metal líquido dorado"),
-    BLACKHOLE_COSMOS("Event Horizon GPU", "Shader AGSL de agujero negro OLED"),
-    OFF("Fondo nativo / Aurora Canvas", "Usa tu wallpaper con velo OLED")
+    PEARL_SILK("Seda Perla GPU", "Ondas claras de cristal líquido 120fps"),
+    MORNING_PRISM("Prisma Solar GPU", "Reflejos pastel luminosos con giroscopio"),
+    SKY_CLOUDS("Cielo Vivo GPU", "Nubes suaves celestes en movimiento"),
+    OFF("Fondo de pantalla limpio", "Muestra tu wallpaper directo con cristal")
 }
 
 enum class IconTintMode(val displayName: String) {
-    ORIGINAL("Originales"),
-    MONOCHROME_TITANIUM("Titanio Mono"),
-    ACCENT_GLASS("Cristal Acento")
+    ORIGINAL("Colores reales"),
+    SOFT_PASTEL("Cristal suave"),
+    MONOCHROME_INK("Tinta limpia")
 }
 
 enum class AccentPreset(val displayName: String, val colorHex: Long) {
-    ELECTRIC_CYAN("Cian Eléctrico", 0xFF38BDF8),
-    TITANIUM_SILVER("Titanio Puro", 0xFFE2E8F0),
-    SOLAR_GOLD("Titanio Oro", 0xFFF59E0B),
-    NEON_EMERALD("Plasma Verde", 0xFF10B981),
-    HYPER_MAGENTA("Neón Fucsia", 0xFFF43F5E),
-    QUANTUM_VIOLET("Violeta Cuántico", 0xFFA855F7)
+    ROYAL_BLUE("Azul Cristal", 0xFF2563EB),
+    SKY_AZURE("Cielo S25", 0xFF0284C7),
+    SUNSET_CORAL("Coral Solar", 0xFFEA580C),
+    FRESH_MINT("Menta Pro", 0xFF059669),
+    ROYAL_VIOLET("Lavanda Pro", 0xFF7C3AED),
+    ROSE_QUARTZ("Rosa Cuarzo", 0xFFE11D48)
 }
 
 enum class IconShapeStyle(val displayName: String) {
     SQUIRCLE("Squircle S25"),
-    GLASS_TILE("Cristal Pro"),
-    CIRCLE("Orbe Circular"),
-    NEON_RIM("Borde Neón"),
-    TEARDROP("Gota Dinámica")
+    GLASS_TILE("Cristal Blanco"),
+    CIRCLE("Círculo"),
+    ROUNDED("Cuadrado Suave"),
+    TEARDROP("Gota")
 }
 
 enum class GestureAction(val displayName: String) {
@@ -91,8 +91,8 @@ enum class GestureAction(val displayName: String) {
     LOCK_SCREEN("Bloquear pantalla"),
     NOTIFICATIONS("Bajar notificaciones"),
     QUICK_SETTINGS("Ajustes rápidos"),
-    SPEN_NOTE("S-Pen Studio"),
-    SPEN_MENU("Órbita Air Command"),
+    SPEN_NOTE("Cuaderno S-Pen"),
+    SPEN_MENU("Menú rápido S-Pen"),
     SHIZUKU_CENTER("Centro Shizuku Pro"),
     PRIVATE_VAULT("Abrir Bóveda Privada"),
     TOGGLE_FLASHLIGHT("Encender/Apagar linterna"),
@@ -110,36 +110,38 @@ data class PomodoroState(
 }
 
 enum class ClockStyle(val displayName: String) {
-    STACKED_EDITORIAL("Editorial Gigante"),
-    ANALOG_CHRONO("Cronógrafo Titanio"),
-    SPLIT_GRADIENT("Split Degradado"),
-    CYBER_HUD("Cyber HUD")
+    STACKED_EDITORIAL("Limpio Editorial"),
+    ANALOG_CHRONO("Reloj Analógico"),
+    SPLIT_GRADIENT("Horizontal Claro"),
+    MINIMAL_PILL("Compacto Pro")
 }
 
 enum class FontStylePreset(val displayName: String) {
-    OUTFIT_HYPERION("Outfit Hyperion"),
+    OUTFIT_HYPERION("Outfit Lumina"),
     SPACE_GROTESK("Space Grotesk"),
-    ORBITRON_CYBER("Orbitron Futura"),
-    JETBRAINS_TECH("JetBrains Tech")
+    ORBITRON_CYBER("Orbitron"),
+    JETBRAINS_TECH("JetBrains Mono")
 }
 
 data class LauncherSettings(
-    val themeMode: ThemeMode = ThemeMode.LIQUID_TITANIUM,
-    val gpuShaderMode: GpuShaderMode = GpuShaderMode.QUANTUM_AURORA,
-    val clockStyle: ClockStyle = ClockStyle.STACKED_EDITORIAL,
+    val themeMode: ThemeMode = ThemeMode.LUMINA_PEARL,
+    val gpuShaderMode: GpuShaderMode = GpuShaderMode.PEARL_SILK,
+    val clockStyle: ClockStyle = ClockStyle.SPLIT_GRADIENT,
     val fontStyle: FontStylePreset = FontStylePreset.OUTFIT_HYPERION,
     val iconTintMode: IconTintMode = IconTintMode.ORIGINAL,
-    val accentPreset: AccentPreset = AccentPreset.ELECTRIC_CYAN,
-    val wallpaperScrimAlpha: Float = 0.62f,
+    val accentPreset: AccentPreset = AccentPreset.ROYAL_BLUE,
+    val wallpaperScrimAlpha: Float = 0.72f,
     val enableAuroraBackground: Boolean = true,
-    val enableEdgeLighting: Boolean = true,
+    val enableEdgeLighting: Boolean = false,
     val enable3DParallax: Boolean = true,
-    val enableDynamicIsland: Boolean = true,
+    val enableDynamicIsland: Boolean = false,
     val enableHaptics: Boolean = true,
     val enableUiSounds: Boolean = true,
+    val launcherLockEnabled: Boolean = false,
+    val launcherFreezeSamsungHome: Boolean = false,
     val drawerColumns: Int = 4,
-    val iconSizeDp: Int = 54,
-    val iconShape: IconShapeStyle = IconShapeStyle.GLASS_TILE,
+    val iconSizeDp: Int = 56,
+    val iconShape: IconShapeStyle = IconShapeStyle.SQUIRCLE,
     val showAppLabels: Boolean = true,
     val use24HourClock: Boolean = false,
     val showTelemetryWidget: Boolean = true,

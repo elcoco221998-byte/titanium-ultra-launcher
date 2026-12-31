@@ -59,6 +59,7 @@ sealed interface LauncherOverlay {
     data object SPenQuickNote : LauncherOverlay
     data object ShizukuCenter : LauncherOverlay
     data object WallpaperGallery : LauncherOverlay
+    data object LauncherLockPanel : LauncherOverlay
     data object PrivateVault : LauncherOverlay
     data object Settings : LauncherOverlay
 }
@@ -74,6 +75,7 @@ data class LauncherUiState(
     val pomodoro: PomodoroState = PomodoroState(),
     val activeAmbientTrack: AmbientTrack? = null,
     val ambientVolume: Float = 0.55f,
+    val isCurrentlyDefaultHome: Boolean = false,
     val activeOverlay: LauncherOverlay = LauncherOverlay.None,
     val searchQuery: String = "",
     val searchResult: UniversalSearchResult = UniversalSearchResult(""),
@@ -317,6 +319,86 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openShizukuApp() = telemetryProvider.openShizukuApp()
+
+    fun checkDefaultHomeStatus(): Boolean {
+        val app = getApplication<Application>()
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+            addCategory(android.content.Intent.CATEGORY_HOME)
+        }
+        val resolved = app.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        val isSelf = resolved?.activityInfo?.packageName == app.packageName
+        _uiState.update { it.copy(isCurrentlyDefaultHome = isSelf) }
+        return isSelf
+    }
+
+    fun enforceLockOnResumeIfEnabled() {
+        val isSelf = checkDefaultHomeStatus()
+        val settings = _uiState.value.settings
+        if (settings.launcherLockEnabled && !isSelf && _uiState.value.shizukuState.isReady) {
+            viewModelScope.launch {
+                shizukuManager.lockAsDefaultLauncher(settings.launcherFreezeSamsungHome)
+                checkDefaultHomeStatus()
+            }
+        }
+    }
+
+    fun setLauncherLock(enabled: Boolean, onNeedSystemRoleDialog: () -> Unit) = viewModelScope.launch {
+        haptic(true)
+        playSound(if (enabled) UiSoundEffect.SHIZUKU_BOOST else UiSoundEffect.TAP)
+        val freeze = if (enabled) _uiState.value.settings.launcherFreezeSamsungHome else false
+        settingsRepo.updateLauncherLock(enabled, freeze)
+
+        if (enabled) {
+            if (_uiState.value.shizukuState.isReady) {
+                val res = shizukuManager.lockAsDefaultLauncher(freeze)
+                checkDefaultHomeStatus()
+                showBanner(res.getOrElse { "Activa el launcher como predeterminado" })
+            } else {
+                onNeedSystemRoleDialog()
+                showBanner("Selecciona Lumina Ultra como app de inicio fija")
+            }
+        } else {
+            if (_uiState.value.shizukuState.isReady) {
+                val res = shizukuManager.unlockDefaultLauncher(restoreSamsungNow = false)
+                showBanner(res.getOrElse { "Modo Fijo desactivado" })
+            } else {
+                showBanner("Modo Fijo desactivado: ya puedes cambiar de launcher")
+            }
+            checkDefaultHomeStatus()
+        }
+    }
+
+    fun setFreezeSamsungHome(freeze: Boolean) = viewModelScope.launch {
+        haptic(true)
+        val lockEnabled = if (freeze) true else _uiState.value.settings.launcherLockEnabled
+        settingsRepo.updateLauncherLock(lockEnabled, freeze)
+        if (_uiState.value.shizukuState.isReady) {
+            if (freeze) {
+                val res = shizukuManager.lockAsDefaultLauncher(freezeSamsungHome = true)
+                showBanner(res.getOrElse { "No se pudo congelar One UI Home" })
+            } else {
+                val res = shizukuManager.unlockDefaultLauncher(restoreSamsungNow = false)
+                if (lockEnabled) shizukuManager.lockAsDefaultLauncher(freezeSamsungHome = false)
+                showBanner(res.getOrElse { "One UI Home reactivado" })
+            }
+            checkDefaultHomeStatus()
+        } else {
+            showBanner("Autoriza Shizuku para usar Bloqueo Total")
+        }
+    }
+
+    fun switchBackToSamsungLauncher() = viewModelScope.launch {
+        haptic(true)
+        playSound(UiSoundEffect.TAP)
+        settingsRepo.updateLauncherLock(enabled = false, freezeSamsung = false)
+        if (_uiState.value.shizukuState.isReady) {
+            shizukuManager.unlockDefaultLauncher(restoreSamsungNow = true)
+        }
+        checkDefaultHomeStatus()
+        closeOverlays()
+        telemetryProvider.openHomeLauncherSettings()
+        showBanner("Modo Fijo desactivado · Elige Samsung One UI")
+    }
 
     fun shizukuGameTurbo() = viewModelScope.launch {
         haptic(true)

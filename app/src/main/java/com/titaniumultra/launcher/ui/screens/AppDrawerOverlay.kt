@@ -372,7 +372,7 @@ fun AppDrawerOverlay(
                 ) {
                     Text(
                         text = ch.toString(),
-                        color = Color.Black,
+                        color = Color.White,
                         fontSize = 40.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -398,7 +398,7 @@ private fun DrawerFolderChip(label: String, accent: Color, selected: Boolean, on
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) accent.copy(alpha = 0.24f) else tokens.cardSurface)
+            .background(if (selected) accent.copy(alpha = 0.2f) else tokens.cardSurface)
             .border(
                 width = if (selected) 1.dp else 0.75.dp,
                 color = if (selected) accent else tokens.cardBorder,
@@ -417,7 +417,7 @@ private fun DrawerFolderChip(label: String, accent: Color, selected: Boolean, on
 @Composable
 private fun CreateFolderDialog(onDismiss: () -> Unit, onCreate: (String, Long) -> Unit) {
     var name by remember { mutableStateOf("") }
-    var selectedHex by remember { mutableLongStateOf(AccentPreset.ELECTRIC_CYAN.colorHex) }
+    var selectedHex by remember { mutableLongStateOf(AccentPreset.ROYAL_BLUE.colorHex) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

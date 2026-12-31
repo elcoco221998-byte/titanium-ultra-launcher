@@ -64,7 +64,7 @@ fun WallpaperGalleryOverlay(
     onClose: () -> Unit
 ) {
     val tokens = LocalTitaniumTokens.current
-    val categories = remember { listOf("Todos", "Titanio", "Cosmos", "Cyber", "Cristal", "OLED") }
+    val categories = remember { listOf("Todos", "Claros", "Solar", "Pastel", "Cristal") }
     var selectedCategory by remember { mutableStateOf("Todos") }
     var previewItem by remember { mutableStateOf<UltraWallpaperItem?>(null) }
 
@@ -91,8 +91,8 @@ fun WallpaperGalleryOverlay(
                 Icon(Icons.Rounded.Wallpaper, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(22.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
-                    Text("Galería Ultra 4K OLED", color = tokens.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("16 fondos QHD+ (1440×3120) incluidos offline", color = tokens.textSecondary, fontSize = 11.sp)
+                    Text("Galería 4K Luminosa", color = tokens.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("16 fondos claros y cristal incluidos offline", color = tokens.textSecondary, fontSize = 11.sp)
                 }
             }
             IconButton(onClick = onClose) {

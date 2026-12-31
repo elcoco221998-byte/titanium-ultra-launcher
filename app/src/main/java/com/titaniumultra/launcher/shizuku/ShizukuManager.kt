@@ -289,4 +289,38 @@ class ShizukuManager(private val context: Context) {
     suspend fun lockScreenViaShizuku(): Boolean = exec("input keyevent 223", recordInTerminal = false).isSuccess
     suspend fun expandNotificationsViaShizuku(): Boolean = exec("cmd statusbar expand-notifications", recordInTerminal = false).isSuccess
     suspend fun expandQuickSettingsViaShizuku(): Boolean = exec("cmd statusbar expand-settings", recordInTerminal = false).isSuccess
+
+    /**
+     * Locks Titanium Ultra as the permanent Android HOME role holder via Shizuku.
+     * When freezeSamsungHome=true, also disables Samsung One UI Home so the system cannot revert.
+     */
+    suspend fun lockAsDefaultLauncher(freezeSamsungHome: Boolean): Result<String> {
+        val pkg = context.packageName
+        val baseCmd = "cmd role add-role-holder android.app.role.HOME $pkg && " +
+            "cmd package set-home-activity $pkg/.MainActivity"
+        val fullCmd = if (freezeSamsungHome) {
+            "$baseCmd && pm disable-user --user 0 com.sec.android.app.launcher && echo 'Launcher FIJO + One UI Home congelado'"
+        } else {
+            "$baseCmd && echo 'Launcher FIJO como principal'"
+        }
+        val res = exec(fullCmd)
+        if (res.isSuccess) refreshFrozenPackages()
+        return res
+    }
+
+    /**
+     * Safely unlocks default launcher lock and re-enables Samsung One UI Home so user can switch anytime.
+     */
+    suspend fun unlockDefaultLauncher(restoreSamsungNow: Boolean): Result<String> {
+        val cmd = if (restoreSamsungNow) {
+            "pm enable com.sec.android.app.launcher ; " +
+                "cmd role add-role-holder android.app.role.HOME com.sec.android.app.launcher ; " +
+                "echo 'Modo fijo desactivado y Samsung One UI restaurado'"
+        } else {
+            "pm enable com.sec.android.app.launcher ; echo 'Modo fijo desactivado (ya puedes cambiar de launcher)'"
+        }
+        val res = exec(cmd)
+        if (res.isSuccess) refreshFrozenPackages()
+        return res
+    }
 }

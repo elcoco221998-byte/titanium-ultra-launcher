@@ -13,8 +13,8 @@ android {
         applicationId = "com.titaniumultra.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0.0-HyperionUltra"
+        versionCode = 5
+        versionName = "5.0.0-LuminaCrystal"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

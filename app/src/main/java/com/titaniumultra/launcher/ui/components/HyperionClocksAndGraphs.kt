@@ -183,42 +183,24 @@ fun HyperionHeroClock(
             }
         }
 
-        ClockStyle.CYBER_HUD -> {
+        ClockStyle.MINIMAL_PILL -> {
             Column(modifier = modifier.clickable { onClick() }) {
                 Text(
-                    text = "SYS // ${cal.get(Calendar.WEEK_OF_YEAR)}W · $dateLabel",
-                    color = tokens.accent,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
-                )
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "$hourText:$minText",
-                        style = TextStyle(
-                            brush = Brush.horizontalGradient(listOf(tokens.textPrimary, tokens.accent)),
-                            fontFamily = tokens.displayFont,
-                            fontSize = 56.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        )
-                    )
-                    Text(
-                        text = ":$secText",
-                        color = tokens.accentSecondary,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 20.sp,
+                    text = "$hourText:$minText",
+                    style = TextStyle(
+                        color = tokens.textPrimary,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 46.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        letterSpacing = (-1.5).sp
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .width(148.dp)
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(Brush.horizontalGradient(listOf(tokens.accent, tokens.accentSecondary, Color.Transparent)))
+                )
+                Text(
+                    text = dateLabel,
+                    color = tokens.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
                 )
             }
         }

@@ -1,18 +1,20 @@
-# Titanium Ultra Launcher v4.0 — Hyperion Ultra Edition (Galaxy S25 Ultra)
+# Lumina Crystal Launcher v5.0 — Galaxy S25 Ultra Edition
 
-> **Descarga directa del APK Release v4.0 firmado (~50+ MB reales con Galería 4K OLED, Audio 48kHz, Fuentes Google, Shaders GPU AGSL y Shizuku Modo Dios):**
-> [Descargar TitaniumUltraLauncher-v4.0-HyperionUltra-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/TitaniumUltraLauncher-v4.0-HyperionUltra-S25Ultra.apk)
+> **Descarga directa del APK Release v5.0 firmado (Interfaz Clara Luminosa + Modo Launcher Fijo + Shizuku + 16 Fondos 4K Claros + Audio 48kHz):**
+> [Descargar LuminaCrystalLauncher-v5.0-S25Ultra.apk](https://github.com/elcoco221998-byte/titanium-ultra-launcher/raw/main/releases/LuminaCrystalLauncher-v5.0-S25Ultra.apk)
 
-## Qué hace única a la v4.0 — Hyperion Ultra Edition
+## Qué cambió por completo en la v5.0 — Lumina Crystal
 
-- **Galería Ultra 4K OLED Offline (16 Fondos de Alta Resolución incluidos)**: *Quantum Nebula*, *Titanium Silk S25*, *Event Horizon*, *Cyber Tokyo HUD*, *Liquid Prism*, *Desert Gold S25*, *Aurora Borealis*, *Obsidian Halo*, *Crimson Void*, *Liquid Emerald*, *Cosmic Eclipse*, *Neon Synthwave*, *Sapphire Ice*, *Molten Copper*, *Ultraviolet Mist* y *Carbon Monolith* — aplicables en 1 toque a **Inicio**, **Bloqueo** o **Ambos**.
-- **Motor de Audio Espacial 48kHz + Mezclador Ambiente Hi-Fi**:
-  - 7 sonidos táctiles cristalinos de estudio (toque, tick A–Z, Isla Dinámica, órbita S-Pen, boost Shizuku, desbloqueo Bóveda, gong Pomodoro).
-  - 4 pistas estéreo continuas sin cortes (*Lluvia OLED*, *Espacio 432Hz*, *Binaural Alpha 10Hz*, *Brisa Nocturna*) con control de volumen y **espectro animado de 14 barras**.
-- **4 Estilos de Reloj de Lujo + 4 Tipografías Flagship Reales**:
-  - Relojes: *Editorial Gigante*, *Cronógrafo Titanio* (reloj analógico con segundero continuo), *Split Degradado* y *Cyber HUD*.
-  - Fuentes integradas: **Outfit**, **Space Grotesk**, **Orbitron** y **JetBrains Mono**.
-- **Shizuku Modo Dios + Game Turbo 1-Toque**: fuerza `120Hz` + animaciones `0.5×` + `RAM Boost` en un botón, además de **App Freezer / Debloater real**, **DPI en vivo** y **Terminal ADB**.
-- **Osciloscopio Snapdragon en Vivo**: gráfica dual animada de CPU/RAM en tiempo real + medidores circulares neón (Batería/Watts/°C, RAM, CPU GHz, Red ↓/↑ KB/s).
-- **Cajón Hyperion Inteligente**: categorías automáticas (*Todas*, *Social*, *Media*, *Juegos*, *Trabajo*, *Sistema*), carpetas con color, cuadrícula 3×–6× y riel táctil A–Z.
-- **4 Shaders GPU AGSL Android 15 + OLED Edge Lighting + Widgets Android Nativos (`AppWidgetHost`) + S-Pen Orbital Studio + Bóveda Biométrica**.
+- **Interfaz 100% Clara, Luminosa y Moderna (Adiós temas oscuros)**:
+  - Tarjetas de **porcelana cristalina esmerilada blanca** con sombras suaves, barra de estado clara con íconos oscuros nítidos y tipografía **Outfit / Space Grotesk / Orbitron / JetBrains Mono**.
+  - **6 Temas Claros Luminosos**: *Perla Cristal* (por defecto), *Cielo S25*, *Amanecer Coral*, *Brisa Menta*, *Seda Lavanda* y *Material You Claro*.
+  - **3 Shaders GPU Claros de Android 15**: *Seda Perla GPU*, *Prisma Solar GPU* y *Cielo Vivo GPU*.
+- **Opción "Poner Launcher Fijo" (Activable y Desactivable en 1 toque)**:
+  - Píldora directa **Fijar Launcher / Launcher Fijo** en la parte superior del inicio y en Ajustes.
+  - **Modo Fijo Inteligente**: fija Lumina Crystal como launcher principal usando Shizuku (`cmd role add-role-holder` + `set-home-activity`) o el diálogo nativo `RoleManager` de Android para que el botón Inicio no regrese al launcher de Samsung.
+  - **Bloqueo Total con Shizuku (opcional)**: congela temporalmente `com.sec.android.app.launcher` mientras el Modo Fijo está activado.
+  - **Botón seguro "Desactivar Fijo y Volver a Samsung One UI"**: desactiva el bloqueo, reactiva automáticamente One UI Home si estaba congelado y abre el selector de Android en 1 toque.
+- **Nuevo Inicio Limpio de 2 Páginas**:
+  - **Página Principal**: Reloj editorial claro + clima flotante + 2 tarjetas bento blancas (Audio/Pomodoro y Estado S25 + Flash/S-Pen/Bóveda/Shizuku) + cuadrícula limpia **4×3 (12 apps)** + barra de búsqueda y **Dock flotante de cristal blanco**.
+  - **Página 2**: Osciloscopio CPU/RAM + **Game Turbo Shizuku** + Mezclador de **Sonidos Ambiente Hi-Fi 48kHz** + Carpetas 2×2 + **Widgets Android Nativos (`AppWidgetHost`)**.
+- **Cuaderno S-Pen en Papel Blanco Digital** + **Galería 4K Luminosa (16 fondos claros incluidos offline)** + **Cajón con Categorías Automáticas y riel A–Z** + **Bóveda Privada Biométrica**.

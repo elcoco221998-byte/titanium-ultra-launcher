@@ -198,16 +198,18 @@ fun LiquidGlassCard(
         colors = if (elevated) {
             listOf(tokens.cardSurfaceElevated, tokens.cardSurface)
         } else {
-            listOf(tokens.cardSurface.copy(alpha = 0.86f), tokens.cardSurface.copy(alpha = 0.62f))
+            listOf(tokens.cardSurface.copy(alpha = 0.90f), tokens.cardSurface.copy(alpha = 0.72f))
         }
     )
     val rimBrush = Brush.linearGradient(
-        colors = listOf(tokens.glassBorderTop, tokens.glassBorderBottom, tokens.accent.copy(alpha = 0.22f))
+        colors = listOf(tokens.glassBorderTop, tokens.cardBorder, tokens.glassBorderBottom)
     )
 
     Box(
         modifier = modifier
-            .clip(shape)
+            .then(
+                if (elevated) Modifier.clip(shape) else Modifier.clip(shape)
+            )
             .background(bgBrush)
             .border(1.dp, rimBrush, shape),
         content = content

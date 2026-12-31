@@ -3,8 +3,8 @@ package com.titaniumultra.launcher.ui.theme
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -37,29 +37,27 @@ data class TitaniumVisualTokens(
     val auroraA: Color,
     val auroraB: Color,
     val auroraC: Color,
-    val isCyberHud: Boolean,
+    val isCyberHud: Boolean = false,
     val displayFont: FontFamily = FontFamily.SansSerif
 )
 
 val LocalTitaniumTokens = staticCompositionLocalOf {
     TitaniumVisualTokens(
-        scrimBaseColor = Color(0xFF03050A),
-        cardSurface = Color(0xA60F1624),
-        cardSurfaceElevated = Color(0xCC151E30),
-        cardBorder = Color(0x33FFFFFF),
-        glassBorderTop = Color(0x52FFFFFF),
-        glassBorderBottom = Color(0x14FFFFFF),
-        glassSurface = Color(0xEB070A12),
-        islandSurface = Color(0xF505070C),
-        textPrimary = Color(0xFFF8FAFC),
-        textSecondary = Color(0xFF94A3B8),
-        accent = Color(0xFF38BDF8),
-        accentSecondary = Color(0xFF818CF8),
-        auroraA = Color(0xFF1D4ED8),
-        auroraB = Color(0xFF0EA5E9),
-        auroraC = Color(0xFF7C3AED),
-        isCyberHud = false,
-        displayFont = FontFamily.SansSerif
+        scrimBaseColor = Color(0xFFF3F7FF),
+        cardSurface = Color(0xCCFFFFFF),
+        cardSurfaceElevated = Color(0xEBFFFFFF),
+        cardBorder = Color(0x1F0F172A),
+        glassBorderTop = Color(0xFFFFFFFF),
+        glassBorderBottom = Color(0x262563EB),
+        glassSurface = Color(0xF5F6F9FF),
+        islandSurface = Color(0xF5FFFFFF),
+        textPrimary = Color(0xFF0F172A),
+        textSecondary = Color(0xFF475569),
+        accent = Color(0xFF2563EB),
+        accentSecondary = Color(0xFF0EA5E9),
+        auroraA = Color(0xFFBFDBFE),
+        auroraB = Color(0xFFE0E7FF),
+        auroraC = Color(0xFFFCE7F3)
     )
 }
 
@@ -81,104 +79,116 @@ fun TitaniumUltraTheme(
     val presetAccent = Color(accentPreset.colorHex)
     val chosenFont = remember(fontStyle) { fontFamilyFor(fontStyle) }
 
-    val dynamicScheme = if (themeMode == ThemeMode.MATERIAL_YOU_GLASS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        dynamicDarkColorScheme(context)
+    val dynamicScheme = if (themeMode == ThemeMode.MATERIAL_YOU_LIGHT && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicLightColorScheme(context)
     } else null
 
     val baseTokens = when (themeMode) {
-        ThemeMode.HYPER_NEON_CYBER -> TitaniumVisualTokens(
-            scrimBaseColor = Color(0xFF020308),
-            cardSurface = Color(0xB8080D18),
-            cardSurfaceElevated = Color(0xDC0C1324),
-            cardBorder = Color(0x4D22D3EE),
-            glassBorderTop = Color(0x8822D3EE),
-            glassBorderBottom = Color(0x44F43F5E),
-            glassSurface = Color(0xF004060E),
-            islandSurface = Color(0xFA03040A),
-            textPrimary = Color(0xFFF0FDFA),
-            textSecondary = Color(0xFF94A3B8),
+        ThemeMode.SKY_DAYLIGHT -> TitaniumVisualTokens(
+            scrimBaseColor = Color(0xFFEFF8FF),
+            cardSurface = Color(0xCCFFFFFF),
+            cardSurfaceElevated = Color(0xF0FFFFFF),
+            cardBorder = Color(0x220284C7),
+            glassBorderTop = Color(0xFFFFFFFF),
+            glassBorderBottom = Color(0x330EA5E9),
+            glassSurface = Color(0xF5F0F9FF),
+            islandSurface = Color(0xF7FFFFFF),
+            textPrimary = Color(0xFF0C1E35),
+            textSecondary = Color(0xFF476282),
             accent = presetAccent,
+            accentSecondary = Color(0xFF38BDF8),
+            auroraA = Color(0xFFBAE6FD),
+            auroraB = Color(0xFFE0F2FE),
+            auroraC = Color(0xFFC7D2FE)
+        )
+        ThemeMode.SUNRISE_CORAL -> TitaniumVisualTokens(
+            scrimBaseColor = Color(0xFFFFF8F3),
+            cardSurface = Color(0xD4FFFFFF),
+            cardSurfaceElevated = Color(0xF2FFFFFF),
+            cardBorder = Color(0x24EA580C),
+            glassBorderTop = Color(0xFFFFFFFF),
+            glassBorderBottom = Color(0x33FB923C),
+            glassSurface = Color(0xF5FFF7F0),
+            islandSurface = Color(0xF7FFFFFF),
+            textPrimary = Color(0xFF27150C),
+            textSecondary = Color(0xFF785745),
+            accent = Color(0xFFEA580C),
             accentSecondary = Color(0xFFF43F5E),
-            auroraA = Color(0xFF06B6D4),
-            auroraB = Color(0xFFEC4899),
-            auroraC = Color(0xFF6366F1),
-            isCyberHud = true
+            auroraA = Color(0xFFFED7AA),
+            auroraB = Color(0xFFFECDD3),
+            auroraC = Color(0xFFFEF08A)
         )
-        ThemeMode.SOLAR_GOLD_ULTRA -> TitaniumVisualTokens(
-            scrimBaseColor = Color(0xFF090704),
-            cardSurface = Color(0xB818130C),
-            cardSurfaceElevated = Color(0xDC241C11),
-            cardBorder = Color(0x40F59E0B),
-            glassBorderTop = Color(0x70FDE68A),
-            glassBorderBottom = Color(0x1FF59E0B),
-            glassSurface = Color(0xF00D0A06),
-            islandSurface = Color(0xFA080604),
-            textPrimary = Color(0xFFFFFBEB),
-            textSecondary = Color(0xFFD6C2A1),
-            accent = Color(0xFFF59E0B),
-            accentSecondary = Color(0xFFFB7185),
-            auroraA = Color(0xFFD97706),
-            auroraB = Color(0xFFEA580C),
-            auroraC = Color(0xFF78350F),
-            isCyberHud = false
+        ThemeMode.MINT_BREEZE -> TitaniumVisualTokens(
+            scrimBaseColor = Color(0xFFF0FDF8),
+            cardSurface = Color(0xD4FFFFFF),
+            cardSurfaceElevated = Color(0xF2FFFFFF),
+            cardBorder = Color(0x24059669),
+            glassBorderTop = Color(0xFFFFFFFF),
+            glassBorderBottom = Color(0x3310B981),
+            glassSurface = Color(0xF5ECFDF5),
+            islandSurface = Color(0xF7FFFFFF),
+            textPrimary = Color(0xFF06281E),
+            textSecondary = Color(0xFF3F6A5D),
+            accent = Color(0xFF059669),
+            accentSecondary = Color(0xFF0EA5E9),
+            auroraA = Color(0xFFA7F3D0),
+            auroraB = Color(0xFFBAE6FD),
+            auroraC = Color(0xFFD9F99D)
         )
-        ThemeMode.EMERALD_MATRIX -> TitaniumVisualTokens(
-            scrimBaseColor = Color(0xFF020806),
-            cardSurface = Color(0xB8081812),
-            cardSurfaceElevated = Color(0xDC0D241C),
-            cardBorder = Color(0x4010B981),
-            glassBorderTop = Color(0x706EE7B7),
-            glassBorderBottom = Color(0x1F059669),
-            glassSurface = Color(0xF0040E0A),
-            islandSurface = Color(0xFA020805),
-            textPrimary = Color(0xFFECFDF5),
-            textSecondary = Color(0xFF86EFAC),
-            accent = Color(0xFF10B981),
-            accentSecondary = Color(0xFF06B6D4),
-            auroraA = Color(0xFF059669),
-            auroraB = Color(0xFF0D9488),
-            auroraC = Color(0xFF15803D),
-            isCyberHud = false
+        ThemeMode.LAVENDER_SILK -> TitaniumVisualTokens(
+            scrimBaseColor = Color(0xFFF8F5FF),
+            cardSurface = Color(0xD4FFFFFF),
+            cardSurfaceElevated = Color(0xF2FFFFFF),
+            cardBorder = Color(0x247C3AED),
+            glassBorderTop = Color(0xFFFFFFFF),
+            glassBorderBottom = Color(0x33A78BFA),
+            glassSurface = Color(0xF5F5F3FF),
+            islandSurface = Color(0xF7FFFFFF),
+            textPrimary = Color(0xFF1E1038),
+            textSecondary = Color(0xFF5B4B7A),
+            accent = Color(0xFF7C3AED),
+            accentSecondary = Color(0xFFEC4899),
+            auroraA = Color(0xFFDDD6FE),
+            auroraB = Color(0xFFFBCFE8),
+            auroraC = Color(0xFFBFDBFE)
         )
-        ThemeMode.MATERIAL_YOU_GLASS -> {
+        ThemeMode.MATERIAL_YOU_LIGHT -> {
             val primary = dynamicScheme?.primary ?: presetAccent
-            val secondary = dynamicScheme?.tertiary ?: Color(0xFF818CF8)
+            val secondary = dynamicScheme?.tertiary ?: Color(0xFF0EA5E9)
             TitaniumVisualTokens(
-                scrimBaseColor = Color(0xFF05070B),
-                cardSurface = (dynamicScheme?.surfaceVariant ?: Color(0xFF141B29)).copy(alpha = 0.72f),
-                cardSurfaceElevated = (dynamicScheme?.surfaceVariant ?: Color(0xFF1C2436)).copy(alpha = 0.88f),
-                cardBorder = primary.copy(alpha = 0.34f),
-                glassBorderTop = primary.copy(alpha = 0.62f),
-                glassBorderBottom = secondary.copy(alpha = 0.22f),
-                glassSurface = (dynamicScheme?.surface ?: Color(0xFF0B0F18)).copy(alpha = 0.94f),
-                islandSurface = Color(0xF507090F),
-                textPrimary = dynamicScheme?.onSurface ?: Color(0xFFF8FAFC),
-                textSecondary = dynamicScheme?.onSurfaceVariant ?: Color(0xFF94A3B8),
+                scrimBaseColor = dynamicScheme?.background ?: Color(0xFFF6F8FC),
+                cardSurface = (dynamicScheme?.surface ?: Color.White).copy(alpha = 0.84f),
+                cardSurfaceElevated = (dynamicScheme?.surface ?: Color.White).copy(alpha = 0.94f),
+                cardBorder = primary.copy(alpha = 0.22f),
+                glassBorderTop = Color.White,
+                glassBorderBottom = primary.copy(alpha = 0.22f),
+                glassSurface = (dynamicScheme?.background ?: Color(0xFFF6F8FC)).copy(alpha = 0.96f),
+                islandSurface = Color(0xF7FFFFFF),
+                textPrimary = dynamicScheme?.onSurface ?: Color(0xFF0F172A),
+                textSecondary = dynamicScheme?.onSurfaceVariant ?: Color(0xFF475569),
                 accent = primary,
                 accentSecondary = secondary,
-                auroraA = primary,
-                auroraB = secondary,
-                auroraC = dynamicScheme?.secondary ?: Color(0xFF3B82F6),
-                isCyberHud = false
+                auroraA = dynamicScheme?.primaryContainer ?: Color(0xFFDBEAFE),
+                auroraB = dynamicScheme?.secondaryContainer ?: Color(0xFFE0E7FF),
+                auroraC = dynamicScheme?.tertiaryContainer ?: Color(0xFFFCE7F3)
             )
         }
-        ThemeMode.LIQUID_TITANIUM -> TitaniumVisualTokens(
-            scrimBaseColor = Color(0xFF03050A),
-            cardSurface = Color(0xAD0D1422),
-            cardSurfaceElevated = Color(0xD4141E32),
-            cardBorder = Color(0x36CBD5E1),
-            glassBorderTop = Color(0x66FFFFFF),
-            glassBorderBottom = Color(0x1A38BDF8),
-            glassSurface = Color(0xED060A13),
-            islandSurface = Color(0xFA04060B),
-            textPrimary = Color(0xFFF8FAFC),
-            textSecondary = Color(0xFF94A3B8),
+        ThemeMode.LUMINA_PEARL -> TitaniumVisualTokens(
+            scrimBaseColor = Color(0xFFF5F8FF),
+            cardSurface = Color(0xD6FFFFFF),
+            cardSurfaceElevated = Color(0xF2FFFFFF),
+            cardBorder = Color(0x1F0F172A),
+            glassBorderTop = Color(0xFFFFFFFF),
+            glassBorderBottom = Color(0x282563EB),
+            glassSurface = Color(0xF7F4F7FC),
+            islandSurface = Color(0xF7FFFFFF),
+            textPrimary = Color(0xFF0F172A),
+            textSecondary = Color(0xFF475569),
             accent = presetAccent,
-            accentSecondary = Color(0xFF818CF8),
-            auroraA = Color(0xFF1D4ED8),
-            auroraB = Color(0xFF0EA5E9),
-            auroraC = Color(0xFF7C3AED),
-            isCyberHud = false
+            accentSecondary = Color(0xFF0EA5E9),
+            auroraA = Color(0xFFBFDBFE),
+            auroraB = Color(0xFFE9D5FF),
+            auroraC = Color(0xFFFDE68A)
         )
     }
 
@@ -186,7 +196,7 @@ fun TitaniumUltraTheme(
 
     val typography = remember(chosenFont) {
         Typography(
-            displayLarge = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.Bold, fontSize = 72.sp, letterSpacing = (-3.0).sp),
+            displayLarge = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.Bold, fontSize = 68.sp, letterSpacing = (-2.5).sp),
             headlineMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
             titleMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
             bodyMedium = TextStyle(fontFamily = chosenFont, fontWeight = FontWeight.Normal, fontSize = 14.sp),
@@ -194,12 +204,13 @@ fun TitaniumUltraTheme(
         )
     }
 
-    val colorScheme = dynamicScheme ?: darkColorScheme(
+    val colorScheme = dynamicScheme ?: lightColorScheme(
         primary = tokens.accent,
         secondary = tokens.accentSecondary,
         background = tokens.scrimBaseColor,
-        surface = tokens.cardSurface,
-        surfaceVariant = tokens.cardSurfaceElevated,
+        surface = Color.White,
+        surfaceVariant = Color(0xFFEEF2F8),
+        onPrimary = Color.White,
         onBackground = tokens.textPrimary,
         onSurface = tokens.textPrimary,
         onSurfaceVariant = tokens.textSecondary

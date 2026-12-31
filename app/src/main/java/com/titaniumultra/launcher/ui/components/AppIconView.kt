@@ -27,8 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -49,7 +49,7 @@ fun iconShapeFor(style: IconShapeStyle): Shape = when (style) {
     IconShapeStyle.SQUIRCLE -> RoundedCornerShape(percent = 34)
     IconShapeStyle.GLASS_TILE -> RoundedCornerShape(18.dp)
     IconShapeStyle.CIRCLE -> CircleShape
-    IconShapeStyle.NEON_RIM -> RoundedCornerShape(percent = 30)
+    IconShapeStyle.ROUNDED -> RoundedCornerShape(14.dp)
     IconShapeStyle.TEARDROP -> RoundedCornerShape(
         topStartPercent = 50,
         topEndPercent = 50,
@@ -69,36 +69,21 @@ fun AppIconView(
     val tokens = LocalTitaniumTokens.current
     val shape = iconShapeFor(shapeStyle)
 
-    val borderBrush = when (shapeStyle) {
-        IconShapeStyle.NEON_RIM -> Brush.linearGradient(listOf(tokens.accent, tokens.accentSecondary))
-        IconShapeStyle.GLASS_TILE -> Brush.verticalGradient(listOf(tokens.glassBorderTop, tokens.glassBorderBottom))
-        else -> Brush.verticalGradient(listOf(tokens.cardBorder, Color.Transparent))
-    }
-
-    val borderWidth = when (shapeStyle) {
-        IconShapeStyle.NEON_RIM -> 1.6.dp
-        IconShapeStyle.GLASS_TILE -> 1.1.dp
-        else -> 0.8.dp
-    }
-
     val iconColorFilter = remember(tintMode, tokens.accent) {
         when (tintMode) {
             IconTintMode.ORIGINAL -> null
-            IconTintMode.MONOCHROME_TITANIUM -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-            IconTintMode.ACCENT_GLASS -> ColorFilter.tint(tokens.accent.copy(alpha = 0.45f), BlendMode.SrcAtop)
+            IconTintMode.MONOCHROME_INK -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+            IconTintMode.SOFT_PASTEL -> ColorFilter.tint(tokens.accent.copy(alpha = 0.25f), BlendMode.SrcAtop)
         }
     }
 
     Box(
         modifier = modifier
             .size(size)
+            .shadow(elevation = 6.dp, shape = shape, ambientColor = Color(0x1F0F172A), spotColor = Color(0x260F172A))
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(tokens.cardSurfaceElevated, tokens.cardSurface)
-                )
-            )
-            .border(borderWidth, borderBrush, shape),
+            .background(Color.White)
+            .border(1.dp, if (shapeStyle == IconShapeStyle.GLASS_TILE) Color.White else tokens.cardBorder, shape),
         contentAlignment = Alignment.Center
     ) {
         if (app.icon != null) {
@@ -109,7 +94,7 @@ fun AppIconView(
                 colorFilter = iconColorFilter,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(if (shapeStyle == IconShapeStyle.GLASS_TILE || shapeStyle == IconShapeStyle.NEON_RIM) 3.dp else 0.dp)
+                    .padding(if (shapeStyle == IconShapeStyle.GLASS_TILE) 3.dp else 0.dp)
                     .clip(shape)
             )
         } else {
@@ -139,11 +124,8 @@ fun BouncyAppTile(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.86f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "iconBounce"
     )
 
@@ -160,19 +142,14 @@ fun BouncyAppTile(
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AppIconView(
-            app = app,
-            size = iconSize,
-            shapeStyle = shapeStyle,
-            tintMode = tintMode
-        )
+        AppIconView(app = app, size = iconSize, shapeStyle = shapeStyle, tintMode = tintMode)
         if (showLabel) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = app.label,
                 color = tokens.textPrimary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center

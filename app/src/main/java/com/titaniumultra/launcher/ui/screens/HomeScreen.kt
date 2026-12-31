@@ -3,12 +3,10 @@ package com.titaniumultra.launcher.ui.screens
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.widget.FrameLayout
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -43,11 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Draw
@@ -56,19 +49,17 @@ import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -80,21 +71,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -105,13 +94,11 @@ import com.titaniumultra.launcher.system.AmbientTrack
 import com.titaniumultra.launcher.system.rememberParallaxTilt
 import com.titaniumultra.launcher.ui.components.AppIconView
 import com.titaniumultra.launcher.ui.components.BouncyAppTile
-import com.titaniumultra.launcher.ui.components.DynamicTitaniumIsland
 import com.titaniumultra.launcher.ui.components.GpuDynamicBackground
 import com.titaniumultra.launcher.ui.components.HyperionHeroClock
 import com.titaniumultra.launcher.ui.components.LiquidGlassCard
 import com.titaniumultra.launcher.ui.components.LiveMusicSpectrumBars
 import com.titaniumultra.launcher.ui.components.LiveTelemetryOscilloscope
-import com.titaniumultra.launcher.ui.components.NeonArcGauge
 import com.titaniumultra.launcher.ui.components.OledEdgeLightingOverlay
 import com.titaniumultra.launcher.ui.theme.LocalTitaniumTokens
 import com.titaniumultra.launcher.viewmodel.LauncherOverlay
@@ -119,7 +106,6 @@ import com.titaniumultra.launcher.viewmodel.LauncherUiState
 import kotlinx.coroutines.delay
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -162,7 +148,7 @@ fun HomeScreen(
         }
     }
 
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val statusPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -197,7 +183,7 @@ fun HomeScreen(
                 )
             }
     ) {
-        // 1. Android 15 AGSL GPU Fragment Shader + 3D Parallax
+        // 1. Bright Luminous Pearl / Daylight Silk Background
         GpuDynamicBackground(
             shaderMode = settings.gpuShaderMode,
             scrimAlpha = settings.wallpaperScrimAlpha,
@@ -205,179 +191,198 @@ fun HomeScreen(
             parallaxTilt = parallaxTilt
         )
 
-        // 1b. OLED Animated Edge Lighting
         OledEdgeLightingOverlay(
             enabled = settings.enableEdgeLighting,
-            intensify = uiState.telemetry.isMusicPlaying || uiState.activeAmbientTrack != null || uiState.telemetry.isCharging || uiState.isSPenDetected
+            intensify = uiState.telemetry.isMusicPlaying || uiState.telemetry.isCharging
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = statusPadding + 8.dp, bottom = navPadding + 10.dp)
+                .padding(top = statusPadding + 10.dp, bottom = navPadding + 12.dp)
         ) {
-            // 2. Dynamic Titanium Island
-            if (settings.enableDynamicIsland) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center
+            // 2. Clean Luminous Top Bar (Launcher Lock Pill + Quick Studio Orbs)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // 1-Tap Launcher Lock Status Pill ("Fijo" / "Fijar Launcher")
+                val locked = settings.launcherLockEnabled
+                Row(
+                    modifier = Modifier
+                        .shadow(4.dp, CircleShape, ambientColor = Color(0x140F172A), spotColor = Color(0x1A0F172A))
+                        .clip(CircleShape)
+                        .background(if (locked) Color(0xFFECFDF5) else Color(0xEBFFFFFF))
+                        .border(1.dp, if (locked) Color(0xFF10B981) else tokens.cardBorder, CircleShape)
+                        .clickable { onOpenOverlay(LauncherOverlay.LauncherLockPanel) }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DynamicTitaniumIsland(
-                        telemetry = uiState.telemetry,
-                        pomodoro = uiState.pomodoro,
-                        shizukuReady = uiState.shizukuState.isReady,
-                        isSPenDetected = uiState.isSPenDetected,
-                        onMediaPlayPause = onMediaPlayPause,
-                        onMediaPrev = onMediaPrev,
-                        onMediaNext = onMediaNext,
-                        onTogglePomodoro = onTogglePomodoro,
-                        onToggleFlashlight = onToggleFlashlight,
-                        onOpenShizuku = { onOpenOverlay(LauncherOverlay.ShizukuCenter) },
-                        onOpenWifi = onOpenWifi,
-                        onOpenVault = { onOpenOverlay(LauncherOverlay.PrivateVault) },
-                        onOpenSPenNote = { onOpenOverlay(LauncherOverlay.SPenQuickNote) },
-                        onOpenCamera = onOpenCamera
+                    Icon(
+                        imageVector = if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                        contentDescription = "Launcher Fijo",
+                        tint = if (locked) Color(0xFF059669) else tokens.accent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (locked) "Launcher Fijo" else "Fijar Launcher",
+                        color = if (locked) Color(0xFF065F46) else tokens.textPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+
+                // Clean Circular Frosted Action Orbs
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TopCrystalOrb(Icons.Rounded.Wallpaper, "Fondos 4K", false) { onOpenOverlay(LauncherOverlay.WallpaperGallery) }
+                    TopCrystalOrb(Icons.Rounded.Security, "Shizuku", uiState.shizukuState.isReady) { onOpenOverlay(LauncherOverlay.ShizukuCenter) }
+                    TopCrystalOrb(Icons.Rounded.Tune, "Personalizar", false) { onOpenOverlay(LauncherOverlay.Settings) }
+                }
             }
 
-            // 3. 3-Page 120Hz Hyperion Pager
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 3. Clean 2-Page Swipeable Daylight Workspace
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) { page ->
-                val pageOffset = abs((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
-                val scale = 1f - (pageOffset * 0.06f)
-                val alpha = 1f - (pageOffset * 0.28f)
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            this.alpha = alpha
-                            translationX = parallaxTilt.x * 10f
-                            translationY = parallaxTilt.y * 8f
-                        }
-                        .padding(horizontal = 18.dp)
+                        .padding(horizontal = 20.dp)
                 ) {
-                    when (page) {
-                        0 -> UltraCommandHubPage(
-                            uiState = uiState,
-                            appWidgetHost = appWidgetHost,
-                            appWidgetManager = appWidgetManager,
-                            onRequestAddWidget = onRequestAddWidget,
-                            onRemoveHostedWidget = onRemoveHostedWidget,
-                            onShizukuGameTurbo = onShizukuGameTurbo,
-                            onToggleAmbient = onToggleAmbient,
-                            onAmbientVolumeChange = onAmbientVolumeChange,
-                            onOpenWallpaperGallery = { onOpenOverlay(LauncherOverlay.WallpaperGallery) },
-                            onRefreshWeather = onRefreshWeather,
-                            onToggleFlashlight = onToggleFlashlight,
-                            onOpenShizuku = { onOpenOverlay(LauncherOverlay.ShizukuCenter) },
-                            onOpenWifi = onOpenWifi,
-                            onOpenBluetooth = onOpenBluetooth,
-                            onOpenDisplay = onOpenDisplay,
-                            onOpenVault = { onOpenOverlay(LauncherOverlay.PrivateVault) },
-                            onOpenSPenNote = { onOpenOverlay(LauncherOverlay.SPenQuickNote) },
-                            onOpenSettings = { onOpenOverlay(LauncherOverlay.Settings) }
-                        )
-
-                        1 -> FlagshipHeroPage(
+                    if (page == 0) {
+                        LuminaMainHomePage(
                             uiState = uiState,
                             currentDate = currentDate,
                             onLaunchApp = onLaunchApp,
                             onLongPressApp = onLongPressApp,
                             onOpenClock = onOpenClock,
                             onRefreshWeather = onRefreshWeather,
-                            onOpenCalendar = onOpenCalendar,
+                            onToggleFlashlight = onToggleFlashlight,
+                            onTogglePomodoro = onTogglePomodoro,
                             onOpenSPenNote = { onOpenOverlay(LauncherOverlay.SPenQuickNote) },
-                            onOpenWallpaperGallery = { onOpenOverlay(LauncherOverlay.WallpaperGallery) },
+                            onOpenVault = { onOpenOverlay(LauncherOverlay.PrivateVault) },
+                            onOpenShizuku = { onOpenOverlay(LauncherOverlay.ShizukuCenter) },
                             onMediaPlayPause = onMediaPlayPause,
-                            onMediaPrev = onMediaPrev,
                             onMediaNext = onMediaNext
                         )
-
-                        2 -> SmartFoldersWorkspacePage(
+                    } else {
+                        LuminaWidgetsAndFoldersPage(
                             uiState = uiState,
+                            appWidgetHost = appWidgetHost,
+                            appWidgetManager = appWidgetManager,
+                            onRequestAddWidget = onRequestAddWidget,
+                            onRemoveHostedWidget = onRemoveHostedWidget,
                             onLaunchApp = onLaunchApp,
                             onOpenFolderInDrawer = onOpenFolderInDrawer,
                             onOpenDrawer = { onOpenOverlay(LauncherOverlay.AppDrawer) },
-                            onOpenWallpaperGallery = { onOpenOverlay(LauncherOverlay.WallpaperGallery) },
-                            onOpenShizuku = { onOpenOverlay(LauncherOverlay.ShizukuCenter) },
-                            onOpenVault = { onOpenOverlay(LauncherOverlay.PrivateVault) },
-                            onOpenSettings = { onOpenOverlay(LauncherOverlay.Settings) }
+                            onShizukuGameTurbo = onShizukuGameTurbo,
+                            onToggleAmbient = onToggleAmbient,
+                            onAmbientVolumeChange = onAmbientVolumeChange,
+                            onOpenLauncherLock = { onOpenOverlay(LauncherOverlay.LauncherLockPanel) }
                         )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            PageIndicatorPill(currentPage = pagerState.currentPage, labels = listOf("HUB", "HYPERION", "CARPETAS"))
-            Spacer(modifier = Modifier.height(8.dp))
 
-            // 5. Search Pill + Luxury Liquid Glass Dock
+            // Crisp Daylight Page Dots
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(2) { idx ->
+                    val selected = pagerState.currentPage == idx
+                    val w by animateDpAsState(if (selected) 24.dp else 7.dp, label = "pDot")
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(w)
+                            .clip(CircleShape)
+                            .background(if (selected) tokens.accent else tokens.textSecondary.copy(alpha = 0.3f))
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 4. Clean Floating Frosted Search Pill + Porcelain Floating Dock
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                LiquidGlassCard(
-                    cornerRadius = 999.dp,
-                    modifier = Modifier.fillMaxWidth().height(46.dp).clickable { onOpenOverlay(LauncherOverlay.UniversalSearch) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .shadow(6.dp, CircleShape, ambientColor = Color(0x140F172A), spotColor = Color(0x180F172A))
+                        .clip(CircleShape)
+                        .background(Color(0xEBFFFFFF))
+                        .border(1.dp, Color.White, CircleShape)
+                        .clickable { onOpenOverlay(LauncherOverlay.UniversalSearch) }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Búsqueda", tint = tokens.accent, modifier = Modifier.size(19.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "Buscar · 100 usd a mxn · >shizuku · >turbo",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = tokens.accentSecondary, modifier = Modifier.size(16.dp))
-                    }
+                    Icon(Icons.Rounded.Search, contentDescription = "Buscar", tint = tokens.accent, modifier = Modifier.size(19.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Buscar apps, calculadora, 100 usd a mxn...",
+                        color = tokens.textSecondary,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
-                LiquidGlassCard(cornerRadius = 28.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                // Floating Frosted White Porcelain Dock
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(10.dp, RoundedCornerShape(30.dp), ambientColor = Color(0x1A0F172A), spotColor = Color(0x220F172A))
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(Color(0xF0FFFFFF))
+                        .border(1.2.dp, Color.White, RoundedCornerShape(30.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    uiState.dockApps.take(4).forEach { app ->
+                        BouncyAppTile(
+                            app = app,
+                            iconSize = 50.dp,
+                            shapeStyle = settings.iconShape,
+                            tintMode = settings.iconTintMode,
+                            showLabel = false,
+                            onClick = { onLaunchApp(app) },
+                            onLongClick = { onLongPressApp(app) }
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .shadow(6.dp, CircleShape, ambientColor = tokens.accent.copy(alpha = 0.35f), spotColor = tokens.accent.copy(alpha = 0.45f))
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(tokens.accent, tokens.accentSecondary)))
+                            .clickable { onOpenOverlay(LauncherOverlay.AppDrawer) },
+                        contentAlignment = Alignment.Center
                     ) {
-                        uiState.dockApps.take(4).forEach { app ->
-                            BouncyAppTile(
-                                app = app,
-                                iconSize = 48.dp,
-                                shapeStyle = settings.iconShape,
-                                tintMode = settings.iconTintMode,
-                                showLabel = false,
-                                onClick = { onLaunchApp(app) },
-                                onLongClick = { onLongPressApp(app) }
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(tokens.accent, tokens.accentSecondary)))
-                                .clickable { onOpenOverlay(LauncherOverlay.AppDrawer) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Apps, contentDescription = "Cajón de apps", tint = Color.Black, modifier = Modifier.size(25.dp))
-                        }
+                        Icon(Icons.Rounded.Apps, contentDescription = "Todas las apps", tint = Color.White, modifier = Modifier.size(25.dp))
                     }
                 }
             }
         }
 
-        // 6. Floating Orbital S-Pen Orb Trigger
+        // Clean Floating S-Pen Crystal Button
         AnimatedVisibility(
             visible = settings.showSPenPill,
             enter = fadeIn(),
@@ -385,49 +390,55 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 10.dp)
-                .offset { IntOffset(0, (parallaxTilt.y * 16f).roundToInt()) }
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
+                    .shadow(8.dp, CircleShape, ambientColor = Color(0x220F172A), spotColor = Color(0x2A0F172A))
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(tokens.accent.copy(alpha = if (uiState.isSPenDetected) 0.95f else 0.35f), tokens.islandSurface)))
-                    .border(if (uiState.isSPenDetected) 2.dp else 1.2.dp, Brush.linearGradient(listOf(tokens.accent, tokens.accentSecondary)), CircleShape)
+                    .background(if (uiState.isSPenDetected) tokens.accent else Color(0xF2FFFFFF))
+                    .border(1.2.dp, if (uiState.isSPenDetected) Color.White else tokens.accent.copy(alpha = 0.35f), CircleShape)
                     .clickable { onOpenOverlay(LauncherOverlay.SPenAirMenu) },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Draw, contentDescription = "Air Command Orbital S-Pen", tint = if (uiState.isSPenDetected) Color.Black else tokens.accent, modifier = Modifier.size(20.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Draw,
+                    contentDescription = "S-Pen Menú",
+                    tint = if (uiState.isSPenDetected) Color.White else tokens.accent,
+                    modifier = Modifier.size(19.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FlagshipHeroPage(
+private fun LuminaMainHomePage(
     uiState: LauncherUiState,
     currentDate: Date,
     onLaunchApp: (AppEntry) -> Unit,
     onLongPressApp: (AppEntry) -> Unit,
     onOpenClock: () -> Unit,
     onRefreshWeather: () -> Unit,
-    onOpenCalendar: () -> Unit,
+    onToggleFlashlight: () -> Unit,
+    onTogglePomodoro: () -> Unit,
     onOpenSPenNote: () -> Unit,
-    onOpenWallpaperGallery: () -> Unit,
+    onOpenVault: () -> Unit,
+    onOpenShizuku: () -> Unit,
     onMediaPlayPause: () -> Unit,
-    onMediaPrev: () -> Unit,
     onMediaNext: () -> Unit
 ) {
     val tokens = LocalTitaniumTokens.current
     val settings = uiState.settings
-    var smartWidgetIdx by remember { mutableIntStateOf(0) }
+    val t = uiState.telemetry
 
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Luxury 4-Style Hero Clock + Floating Weather Pill
+        // 1. Clean Airy Clock + Frosted Weather Pill
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -438,236 +449,211 @@ private fun FlagshipHeroPage(
                 onClick = onOpenClock,
                 modifier = Modifier.weight(1f)
             )
-
             if (settings.showWeatherWidget) {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.clickable { onRefreshWeather() }) {
-                        Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(17.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text("${uiState.weather.temperatureC}°", color = tokens.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Text(uiState.weather.city, color = tokens.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                            Text("${uiState.weather.highC}° / ${uiState.weather.lowC}°", color = tokens.textSecondary, fontSize = 10.sp)
-                        }
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier
+                        .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x140F172A), spotColor = Color(0x1A0F172A))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xE8FFFFFF))
+                        .border(1.dp, Color.White, RoundedCornerShape(22.dp))
+                        .clickable { onRefreshWeather() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("${uiState.weather.temperatureC}°", color = tokens.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
-                    // Quick 4K Gallery pill
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(tokens.cardSurface)
-                            .border(0.8.dp, tokens.cardBorder, RoundedCornerShape(14.dp))
-                            .clickable { onOpenWallpaperGallery() }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Wallpaper, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(13.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("4K OLED", color = tokens.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text(uiState.weather.city, color = tokens.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("${uiState.weather.highC}° / ${uiState.weather.lowC}°", color = tokens.textSecondary, fontSize = 10.sp)
                 }
             }
         }
 
-        // Living Smart Widget Stack with 14-Bar Spectrum Visualizer
-        LiquidGlassCard(cornerRadius = 24.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp)) {
+        // 2. Two Side-by-Side Clean Frosted Porcelain Bento Widgets
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Left Frosted Card: Media + Focus Pomodoro
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .shadow(8.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x140F172A), spotColor = Color(0x1C0F172A))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xE6FFFFFF))
+                    .border(1.dp, Color.White, RoundedCornerShape(24.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    val stackTitles = listOf("ESPECTRO & MEDIA", "SMART GLANCE", "SNAPDRAGON LIVE")
-                    Text(stackTitles[smartWidgetIdx], color = tokens.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Anterior", tint = tokens.textSecondary, modifier = Modifier.size(22.dp).clip(CircleShape).clickable { smartWidgetIdx = (smartWidgetIdx + 2) % 3 })
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Siguiente", tint = tokens.textSecondary, modifier = Modifier.size(22.dp).clip(CircleShape).clickable { smartWidgetIdx = (smartWidgetIdx + 1) % 3 })
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                AnimatedContent(targetState = smartWidgetIdx, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "smartStackV4") { idx ->
-                    when (idx) {
-                        0 -> {
-                            val audioActive = uiState.telemetry.isMusicPlaying || uiState.activeAmbientTrack != null
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = uiState.activeAmbientTrack?.title ?: if (uiState.telemetry.isMusicPlaying) "Audio en vivo" else "Hyperion Audio Deck",
-                                        color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold
-                                    )
-                                    LiveMusicSpectrumBars(active = audioActive)
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    SmallGlassIconBtn(Icons.Rounded.SkipPrevious, false, onMediaPrev)
-                                    SmallGlassIconBtn(if (uiState.telemetry.isMusicPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, true, onMediaPlayPause)
-                                    SmallGlassIconBtn(Icons.Rounded.SkipNext, false, onMediaNext)
-                                }
-                            }
+                    Text(
+                        text = if (uiState.pomodoro.isRunning) "⏱ ${uiState.pomodoro.formattedTime}" else "AUDIO",
+                        color = tokens.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.clickable { onTogglePomodoro() }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(
+                            modifier = Modifier.size(28.dp).clip(CircleShape).background(tokens.accent).clickable { onMediaPlayPause() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(if (t.isMusicPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         }
-
-                        1 -> {
-                            val pinnedNote = settings.notes.firstOrNull { it.pinned }?.text ?: settings.notes.firstOrNull()?.text
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clickable { if (pinnedNote != null) onOpenSPenNote() else onOpenCalendar() },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(tokens.accent.copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(if (pinnedNote != null) Icons.Rounded.Draw else Icons.Rounded.CalendarMonth, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(20.dp))
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(pinnedNote ?: "${uiState.weather.conditionText} en ${uiState.weather.city}", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (pinnedNote != null) "Nota S-Pen · Toca para abrir Studio" else "Sensación ${uiState.weather.feelsLikeC}° · Toca para Calendario", color = tokens.textSecondary, fontSize = 11.sp)
-                                }
-                            }
-                        }
-
-                        else -> {
-                            val t = uiState.telemetry
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                MiniTelemetryStat("CPU", "${String.format(Locale.US, "%.2f", t.cpuPeakGhz)}G", "${t.cpuLoadPercent}% carga")
-                                MiniTelemetryStat("ENERGÍA", "${t.batteryPercent}%", "${String.format(Locale.US, "%.1f", t.batteryWatts)}W · ${String.format(Locale.US, "%.1f", t.batteryTempC)}°")
-                                MiniTelemetryStat("RED", "↓${t.netDownKbps.roundToInt()}K", "↑${t.netUpKbps.roundToInt()} KB/s")
-                            }
+                        Box(
+                            modifier = Modifier.size(28.dp).clip(CircleShape).background(tokens.accent.copy(alpha = 0.12f)).clickable { onMediaNext() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
+                LiveMusicSpectrumBars(active = t.isMusicPlaying || uiState.activeAmbientTrack != null)
+                Text(
+                    text = uiState.activeAmbientTrack?.title ?: if (t.isMusicPlaying) "Reproduciendo" else "Toca ▶ o Pomodoro",
+                    color = tokens.textSecondary,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Right Frosted Card: S25 Ultra Pulse + 4 Clean Quick Icons
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .shadow(8.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x140F172A), spotColor = Color(0x1C0F172A))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xE6FFFFFF))
+                    .border(1.dp, Color.White, RoundedCornerShape(24.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.BatteryStd, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(15.dp))
+                        Text("${t.batteryPercent}%", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("${String.format(Locale.US, "%.1f", t.ramUsedGb)}G RAM", color = tokens.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    MiniCrystalBtn(if (t.isFlashlightOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, t.isFlashlightOn, onToggleFlashlight)
+                    MiniCrystalBtn(Icons.Rounded.Draw, uiState.isSPenDetected, onOpenSPenNote)
+                    MiniCrystalBtn(Icons.Rounded.Lock, false, onOpenVault)
+                    MiniCrystalBtn(Icons.Rounded.Security, uiState.shizukuState.isReady, onOpenShizuku)
+                }
+                Text(
+                    text = "${String.format(Locale.US, "%.1f", t.cpuPeakGhz)} GHz · ${String.format(Locale.US, "%.1f", t.batteryTempC)}°C",
+                    color = tokens.textSecondary,
+                    fontSize = 10.sp
+                )
             }
         }
 
-        // 4×2 Curated Liquid Glass App Grid
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("FAVORITAS", color = tokens.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                Text("← Hub & Game Turbo · Carpetas →", color = tokens.textSecondary.copy(alpha = 0.72f), fontSize = 10.sp)
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.fillMaxWidth().height(194.dp),
-                userScrollEnabled = false,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 4.dp)
-            ) {
-                items(uiState.favoriteApps.take(8), key = { it.componentKey }) { app ->
-                    BouncyAppTile(
-                        app = app,
-                        iconSize = settings.iconSizeDp.dp,
-                        shapeStyle = settings.iconShape,
-                        tintMode = settings.iconTintMode,
-                        showLabel = settings.showAppLabels,
-                        onClick = { onLaunchApp(app) },
-                        onLongClick = { onLongPressApp(app) }
-                    )
-                }
+        // 3. Clean 4×3 Flagship Home App Grid (12 Curated Icons!)
+        val homeApps = remember(uiState.favoriteApps, uiState.visibleApps, uiState.dockApps) {
+            val dockSet = uiState.dockApps.map { it.packageName }.toSet()
+            val combined = (uiState.favoriteApps + uiState.visibleApps.filterNot { it.packageName in dockSet })
+                .distinctBy { it.packageName }
+                .take(12)
+            combined
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            modifier = Modifier.fillMaxWidth().height(278.dp),
+            userScrollEnabled = false,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 4.dp)
+        ) {
+            items(homeApps, key = { it.componentKey }) { app ->
+                BouncyAppTile(
+                    app = app,
+                    iconSize = settings.iconSizeDp.dp,
+                    shapeStyle = settings.iconShape,
+                    tintMode = settings.iconTintMode,
+                    showLabel = settings.showAppLabels,
+                    onClick = { onLaunchApp(app) },
+                    onLongClick = { onLongPressApp(app) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun UltraCommandHubPage(
+private fun LuminaWidgetsAndFoldersPage(
     uiState: LauncherUiState,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
     onRequestAddWidget: () -> Unit,
     onRemoveHostedWidget: (Int) -> Unit,
+    onLaunchApp: (AppEntry) -> Unit,
+    onOpenFolderInDrawer: (String) -> Unit,
+    onOpenDrawer: () -> Unit,
     onShizukuGameTurbo: () -> Unit,
     onToggleAmbient: (AmbientTrack) -> Unit,
     onAmbientVolumeChange: (Float) -> Unit,
-    onOpenWallpaperGallery: () -> Unit,
-    onRefreshWeather: () -> Unit,
-    onToggleFlashlight: () -> Unit,
-    onOpenShizuku: () -> Unit,
-    onOpenWifi: () -> Unit,
-    onOpenBluetooth: () -> Unit,
-    onOpenDisplay: () -> Unit,
-    onOpenVault: () -> Unit,
-    onOpenSPenNote: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenLauncherLock: () -> Unit
 ) {
     val tokens = LocalTitaniumTokens.current
-    val t = uiState.telemetry
-    val shizuku = uiState.shizukuState
+    val folders = uiState.settings.folders
+    val byPkg = remember(uiState.visibleApps) { uiState.visibleApps.associateBy { it.packageName } }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("HYPERION COMMAND HUB", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
-
-        // Shizuku Modo Dios + 1-Tap Game Turbo Bar
+        // Shizuku Game Turbo & Live Oscilloscope Card
         LiquidGlassCard(cornerRadius = 24.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenShizuku() },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier.size(38.dp).clip(CircleShape)
-                                .background(if (shizuku.isReady) Color(0xFF10B981).copy(alpha = 0.22f) else Color(0xFFF59E0B).copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Security, contentDescription = null, tint = if (shizuku.isReady) Color(0xFF10B981) else Color(0xFFF59E0B), modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("Apex Shizuku Modo Dios", color = tokens.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(shizuku.modeLabel, color = if (shizuku.isReady) Color(0xFF10B981) else Color(0xFFF59E0B), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.accent)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("RENDIMIENTO S25 ULTRA", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(
+                        text = if (uiState.settings.launcherLockEnabled) "Launcher Fijo ✓" else "Configurar Fijo →",
+                        color = if (uiState.settings.launcherLockEnabled) Color(0xFF059669) else tokens.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onOpenLauncherLock() }
+                    )
                 }
+                LiveTelemetryOscilloscope(cpuSamples = uiState.cpuHistory, ramSamples = uiState.ramHistory)
                 Button(
                     onClick = onShizukuGameTurbo,
-                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Game Turbo S25 (120Hz + 0.5× + RAM Boost)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Game Turbo Shizuku (120Hz + 0.5× + RAM)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        // Neon Arc Gauges + Live CPU/RAM Dual Oscilloscope Graph
-        LiquidGlassCard(cornerRadius = 26.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    NeonArcGauge(t.batteryPercent / 100f, "${t.batteryPercent}%", "BATERÍA", "${String.format(Locale.US, "%.1f", t.batteryWatts)}W · ${String.format(Locale.US, "%.1f", t.batteryTempC)}°", if (t.batteryPercent <= 20) Color(0xFFF43F5E) else tokens.accent, tokens.accentSecondary)
-                    NeonArcGauge((t.ramUsedGb / t.ramTotalGb.coerceAtLeast(1f)), "${String.format(Locale.US, "%.1f", t.ramUsedGb)}G", "RAM", "de ${t.ramTotalGb.roundToInt()} GB", tokens.accentSecondary, tokens.accent)
-                    NeonArcGauge((t.cpuLoadPercent / 100f), "${String.format(Locale.US, "%.1f", t.cpuPeakGhz)}G", "CPU", "↓${t.netDownKbps.roundToInt()}K ↑${t.netUpKbps.roundToInt()}K", Color(0xFF10B981), tokens.accent)
-                }
-                LiveTelemetryOscilloscope(cpuSamples = uiState.cpuHistory, ramSamples = uiState.ramHistory)
-            }
-        }
-
-        // Ambient Focus Soundscape Mixer (48kHz Stereo Hi-Fi Audio!)
-        LiquidGlassCard(cornerRadius = 24.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Ambient Focus Soundscapes Card
+        LiquidGlassCard(cornerRadius = 24.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("MEZCLADOR SONORO HI-FI 48kHz", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("SONIDOS AMBIENTE HI-FI 48kHz", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AmbientTrack.entries.take(2).forEach { track ->
-                        val playing = uiState.activeAmbientTrack == track
-                        HubActionTile(Modifier.weight(1f), Icons.Rounded.GraphicEq, track.title, playing) { onToggleAmbient(track) }
+                        AmbientPill(track.title, uiState.activeAmbientTrack == track, Modifier.weight(1f)) { onToggleAmbient(track) }
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AmbientTrack.entries.drop(2).forEach { track ->
-                        val playing = uiState.activeAmbientTrack == track
-                        HubActionTile(Modifier.weight(1f), Icons.Rounded.GraphicEq, track.title, playing) { onToggleAmbient(track) }
+                        AmbientPill(track.title, uiState.activeAmbientTrack == track, Modifier.weight(1f)) { onToggleAmbient(track) }
                     }
                 }
                 if (uiState.activeAmbientTrack != null) {
@@ -681,59 +667,55 @@ private fun UltraCommandHubPage(
             }
         }
 
-        // 4K Gallery Quick Launch Card
-        LiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.fillMaxWidth().clickable { onOpenWallpaperGallery() }) {
-            Row(modifier = Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Wallpaper, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(22.dp))
+        // Interactive Folders
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("TUS CARPETAS", color = tokens.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("+ Nueva", color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpenDrawer() })
+        }
+        if (folders.isEmpty()) {
+            LiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.fillMaxWidth().clickable { onOpenDrawer() }) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text("Galería Ultra 4K OLED (16 Fondos)", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("Fondos de alta resolución integrados offline", color = tokens.textSecondary, fontSize = 11.sp)
-                    }
+                    Text("Crea carpetas en el Cajón y aparecerán aquí en tarjetas limpias 2×2.", color = tokens.textSecondary, fontSize = 12.sp)
                 }
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.accent)
+            }
+        } else {
+            folders.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { folder ->
+                        LuminaFolderCard(folder, folder.packageNames.mapNotNull { byPkg[it] }, uiState.settings.iconShape, uiState.settings.iconTintMode, onLaunchApp, { onOpenFolderInDrawer(folder.id) }, Modifier.weight(1f))
+                    }
+                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
 
-        // Hardware Grid
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HubActionTile(Modifier.weight(1f), if (t.isFlashlightOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, "Linterna", t.isFlashlightOn, onToggleFlashlight)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Wifi, "Wi-Fi", false, onOpenWifi)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Bluetooth, "Bluetooth", false, onOpenBluetooth)
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Speed, "120Hz", false, onOpenDisplay)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Lock, "Bóveda", false, onOpenVault)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Draw, "S-Pen", uiState.isSPenDetected, onOpenSPenNote)
-        }
-
-        // Real Android AppWidgetHost Container
-        LiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Native Android Widgets Host
+        LiquidGlassCard(cornerRadius = 24.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Widgets, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("WIDGETS ANDROID NATIVOS", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("WIDGETS ANDROID", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(tokens.accent.copy(alpha = 0.2f))
-                            .clickable { onRequestAddWidget() }.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.clip(CircleShape).background(tokens.accent).clickable { onRequestAddWidget() }.padding(horizontal = 12.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Agregar", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Agregar", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (uiState.settings.hostedWidgetIds.isEmpty()) {
-                    Text("Incrusta widgets reales de Samsung, Spotify, Calendario o WhatsApp.", color = tokens.textSecondary, fontSize = 11.sp)
+                    Text("Añade cualquier widget de Samsung, Google, Spotify o WhatsApp.", color = tokens.textSecondary, fontSize = 12.sp)
                 } else {
                     uiState.settings.hostedWidgetIds.forEach { widgetId ->
                         val info = remember(widgetId) { appWidgetManager.getAppWidgetInfo(widgetId) }
                         if (info != null) {
-                            Box(modifier = Modifier.fillMaxWidth().height(155.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.3f))) {
+                            Box(modifier = Modifier.fillMaxWidth().height(155.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFF1F5F9))) {
                                 AndroidView(
                                     factory = { ctx ->
                                         FrameLayout(ctx).apply {
@@ -753,75 +735,59 @@ private fun UltraCommandHubPage(
                 }
             }
         }
-
-        LiquidGlassCard(cornerRadius = 20.dp, modifier = Modifier.fillMaxWidth().clickable { onOpenSettings() }) {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text("Hyperion Ultra Studio v4", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("Relojes, Fuentes, Shaders AGSL, 4K OLED y Audio", color = tokens.textSecondary, fontSize = 11.sp)
-                    }
-                }
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.textSecondary)
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun SmartFoldersWorkspacePage(
-    uiState: LauncherUiState,
-    onLaunchApp: (AppEntry) -> Unit,
-    onOpenFolderInDrawer: (String) -> Unit,
-    onOpenDrawer: () -> Unit,
-    onOpenWallpaperGallery: () -> Unit,
-    onOpenShizuku: () -> Unit,
-    onOpenVault: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
+private fun TopCrystalOrb(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
     val tokens = LocalTitaniumTokens.current
-    val folders = uiState.settings.folders
-    val byPkg = remember(uiState.visibleApps) { uiState.visibleApps.associateBy { it.packageName } }
-
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("CARPETAS INTELIGENTES", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("+ Gestionar", color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onOpenDrawer() })
-        }
-
-        if (folders.isEmpty()) {
-            LiquidGlassCard(cornerRadius = 26.dp, elevated = true, modifier = Modifier.fillMaxWidth().clickable { onOpenDrawer() }) {
-                Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(38.dp))
-                    Text("Carpetas de Cristal Líquido", color = tokens.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Abre el Cajón Hyperion, toca + Carpeta y agrupa tus apps en tarjetas 2×2 interactivas.", color = tokens.textSecondary, fontSize = 12.sp)
-                }
-            }
-        } else {
-            folders.chunked(2).forEach { pair ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { folder ->
-                        SmartFolderCard(folder, folder.packageNames.mapNotNull { byPkg[it] }, uiState.settings.iconShape, uiState.settings.iconTintMode, onLaunchApp, { onOpenFolderInDrawer(folder.id) }, Modifier.weight(1f))
-                    }
-                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Wallpaper, "4K OLED", false, onOpenWallpaperGallery)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Security, "Shizuku", uiState.shizukuState.isReady, onOpenShizuku)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Lock, "Bóveda", false, onOpenVault)
-            HubActionTile(Modifier.weight(1f), Icons.Rounded.Tune, "Studio", false, onOpenSettings)
-        }
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .shadow(4.dp, CircleShape, ambientColor = Color(0x140F172A), spotColor = Color(0x1A0F172A))
+            .clip(CircleShape)
+            .background(if (active) Color(0xFF059669) else Color(0xEBFFFFFF))
+            .border(1.dp, Color.White, CircleShape)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = label, tint = if (active) Color.White else tokens.textPrimary, modifier = Modifier.size(17.dp))
     }
 }
 
 @Composable
-private fun SmartFolderCard(
+private fun MiniCrystalBtn(icon: ImageVector, active: Boolean, onClick: () -> Unit) {
+    val tokens = LocalTitaniumTokens.current
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (active) tokens.accent else tokens.accent.copy(alpha = 0.11f))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = if (active) Color.White else tokens.accent, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun AmbientPill(title: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val tokens = LocalTitaniumTokens.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) tokens.accent else Color(0xFFF1F5F9))
+            .clickable { onClick() }
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(title, color = if (active) Color.White else tokens.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun LuminaFolderCard(
     folder: AppFolder,
     apps: List<AppEntry>,
     iconShape: com.titaniumultra.launcher.data.IconShapeStyle,
@@ -836,7 +802,7 @@ private fun SmartFolderCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Folder, contentDescription = null, tint = Color(folder.accentHex), modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(folder.name, color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(folder.name, color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (apps.isEmpty()) {
                 Text("Vacía · Toca para abrir", color = tokens.textSecondary, fontSize = 11.sp)
@@ -852,58 +818,6 @@ private fun SmartFolderCard(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HubActionTile(modifier: Modifier, icon: ImageVector, title: String, active: Boolean, onClick: () -> Unit) {
-    val tokens = LocalTitaniumTokens.current
-    LiquidGlassCard(cornerRadius = 20.dp, elevated = active, modifier = modifier.clickable { onClick() }) {
-        Column(
-            modifier = Modifier.fillMaxWidth().background(if (active) tokens.accent.copy(alpha = 0.22f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(icon, contentDescription = title, tint = if (active) tokens.accent else tokens.textPrimary, modifier = Modifier.size(21.dp))
-            Text(title, color = if (active) tokens.accent else tokens.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun MiniTelemetryStat(label: String, value: String, sub: String) {
-    val tokens = LocalTitaniumTokens.current
-    Column(horizontalAlignment = Alignment.Start) {
-        Text(label, color = tokens.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text(value, color = tokens.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(sub, color = tokens.accent, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun SmallGlassIconBtn(icon: ImageVector, primary: Boolean, onClick: () -> Unit) {
-    val tokens = LocalTitaniumTokens.current
-    Box(
-        modifier = Modifier.size(if (primary) 38.dp else 32.dp).clip(CircleShape)
-            .background(if (primary) tokens.accent else tokens.cardSurface).clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = if (primary) Color.Black else tokens.textPrimary, modifier = Modifier.size(if (primary) 20.dp else 17.dp))
-    }
-}
-
-@Composable
-private fun PageIndicatorPill(currentPage: Int, labels: List<String>) {
-    val tokens = LocalTitaniumTokens.current
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { idx, _ ->
-            val selected = idx == currentPage
-            val width by animateDpAsState(if (selected) 24.dp else 7.dp, label = "dotW")
-            Box(
-                modifier = Modifier.padding(horizontal = 3.dp).height(6.dp).width(width).clip(CircleShape)
-                    .background(if (selected) tokens.accent else tokens.textSecondary.copy(alpha = 0.35f))
-            )
         }
     }
 }

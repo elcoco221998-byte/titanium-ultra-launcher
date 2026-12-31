@@ -265,11 +265,11 @@ fun SPenQuickNoteOverlay(
 
     val strokes = remember(savedStrokes) { mutableStateListOf<SketchStroke>().apply { addAll(savedStrokes) } }
     val activeStrokePoints = remember { mutableStateListOf<SketchPoint>() }
-    var selectedInkColor by remember { mutableLongStateOf(0xFF38BDF8L) }
-    var brushWidth by remember { mutableFloatStateOf(6f) }
-    var neonGlowEnabled by remember { mutableStateOf(true) }
+    var selectedInkColor by remember { mutableLongStateOf(0xFF1E3A8AL) }
+    var brushWidth by remember { mutableFloatStateOf(5.5f) }
+    var neonGlowEnabled by remember { mutableStateOf(false) }
 
-    val inkPalette = listOf(0xFF38BDF8L, 0xFFF8FAFC, 0xFF10B981L, 0xFFF59E0BL, 0xFFF43F5EL, 0xFFA855F7L)
+    val inkPalette = listOf(0xFF0F172AL, 0xFF1D4ED8L, 0xFFDC2626L, 0xFF059669L, 0xFFD97706L, 0xFF7C3AEDL)
 
     val topPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
@@ -290,13 +290,13 @@ fun SPenQuickNoteOverlay(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "S-Pen Neon Studio",
+                        text = "Cuaderno S-Pen Lumina",
                         color = tokens.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Tinta neón sensible a presión + notas fijadas",
+                        text = "Papel digital limpio + notas rápidas",
                         color = tokens.textSecondary,
                         fontSize = 11.sp
                     )
@@ -313,7 +313,7 @@ fun SPenQuickNoteOverlay(
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StudioTabPill("Lienzo Neón", Icons.Rounded.Brush, selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
+            StudioTabPill("Cuaderno S-Pen", Icons.Rounded.Brush, selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
             StudioTabPill("Notas (${notes.size})", Icons.Rounded.EditNote, selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
         }
 
@@ -335,7 +335,7 @@ fun SPenQuickNoteOverlay(
                                 .background(Color(hex))
                                 .border(
                                     width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) Color.White else tokens.cardBorder,
+                                    color = if (selected) tokens.accent else tokens.cardBorder,
                                     shape = CircleShape
                                 )
                                 .clickable { selectedInkColor = hex }
@@ -346,7 +346,7 @@ fun SPenQuickNoteOverlay(
                     IconButton(onClick = { neonGlowEnabled = !neonGlowEnabled }) {
                         Icon(
                             Icons.Rounded.AutoAwesome,
-                            contentDescription = "Brillo Neón",
+                            contentDescription = "Resaltador",
                             tint = if (neonGlowEnabled) tokens.accent else tokens.textSecondary
                         )
                     }
@@ -384,7 +384,7 @@ fun SPenQuickNoteOverlay(
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF04060B))
+                    .background(Color(0xFFFCFDFE))
                     .border(1.dp, tokens.cardBorder, RoundedCornerShape(24.dp))
             ) {
                 Canvas(

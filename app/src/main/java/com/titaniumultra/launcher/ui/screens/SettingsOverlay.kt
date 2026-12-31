@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
@@ -89,6 +90,7 @@ fun SettingsOverlay(
     onUpdateWeatherCity: (String) -> Unit,
     onUpdateGestures: (GestureAction?, GestureAction?, GestureAction?, GestureAction?) -> Unit,
     onUpdateBiometricVault: (Boolean) -> Unit,
+    onOpenLauncherLock: () -> Unit,
     onOpenWallpaperGallery: () -> Unit,
     onOpenShizukuCenter: () -> Unit,
     onOpenHomeSettings: () -> Unit,
@@ -113,8 +115,8 @@ fun SettingsOverlay(
                 Icon(Icons.Rounded.Tune, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(22.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
-                    Text("Hyperion Ultra Studio v4", color = tokens.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("4K OLED · Shizuku · Shaders AGSL · Audio 48kHz", color = tokens.textSecondary, fontSize = 11.sp)
+                    Text("Lumina Crystal Studio", color = tokens.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("Interfaz Clara · Launcher Fijo · Shizuku · 4K", color = tokens.textSecondary, fontSize = 11.sp)
                 }
             }
             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = tokens.textSecondary) }
@@ -124,88 +126,66 @@ fun SettingsOverlay(
 
         LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                SettingsCard(title = "CENTRO DE CONTROL S25 ULTRA") {
+                SettingsCard(title = "LAUNCHER FIJO Y SHIZUKU S25 ULTRA") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
+                            onClick = onOpenLauncherLock,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (settings.launcherLockEnabled) Color(0xFF059669) else tokens.accent,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                if (settings.launcherLockEnabled) "Launcher Fijo ACTIVO (Toca para desactivar / cambiar)" else "Poner Launcher Fijo (No volver a Samsung)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Button(
                             onClick = onOpenShizukuCenter,
-                            colors = ButtonDefaults.buttonColors(containerColor = if (shizukuReady) Color(0xFF10B981) else tokens.accent, contentColor = Color.Black),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (shizukuReady) Color(0xFF0D9488) else Color(0xFF0F172A),
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (shizukuReady) "Apex Shizuku ACTIVO — Modo Dios" else "Configurar Shizuku Modo Dios", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (shizukuReady) "Shizuku Modo Dios ACTIVO" else "Conectar Shizuku Modo Dios", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = onOpenWallpaperGallery,
-                            colors = ButtonDefaults.buttonColors(containerColor = tokens.accentSecondary, contentColor = Color.Black),
+                            colors = ButtonDefaults.buttonColors(containerColor = tokens.accentSecondary, contentColor = Color.White),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.Wallpaper, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Abrir Galería Ultra 4K OLED (16 Fondos)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Galería de Fondos 4K Claros (16 Fondos)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = onOpenHomeSettings,
-                                colors = ButtonDefaults.buttonColors(containerColor = tokens.cardSurfaceElevated, contentColor = tokens.textPrimary),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE2E8F0), contentColor = tokens.textPrimary),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Launcher default", fontSize = 12.sp)
+                                Text("Elegir Launcher", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = onOpenAccessibilitySettings,
-                                colors = ButtonDefaults.buttonColors(containerColor = if (accessibilityActive) Color(0xFF065F46) else tokens.cardSurfaceElevated, contentColor = tokens.textPrimary),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (accessibilityActive) Color(0xFFD1FAE5) else Color(0xFFE2E8F0),
+                                    contentColor = tokens.textPrimary
+                                ),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Rounded.AccessibilityNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (accessibilityActive) "Gestos OK" else "Accesibilidad", fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Clock Style + Custom Flagship Google Fonts
-            item {
-                SettingsCard(title = "RELOJ DE LUJO Y TIPOGRAFÍA FLAGSHIP") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Estilo de reloj en inicio", color = tokens.textSecondary, fontSize = 12.sp)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(ClockStyle.entries) { st ->
-                                SelectableChip(st.displayName, settings.clockStyle == st) { onUpdateClockStyle(st) }
-                            }
-                        }
-                        Text("Tipografía del sistema", color = tokens.textSecondary, fontSize = 12.sp)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(FontStylePreset.entries) { f ->
-                                SelectableChip(f.displayName, settings.fontStyle == f) { onUpdateFontStyle(f) }
-                            }
-                        }
-                        ToggleRow("Reloj formato 24 horas", settings.use24HourClock, onUpdateUse24h)
-                    }
-                }
-            }
-
-            item {
-                SettingsCard(title = "SHADERS GPU AGSL (ADRENO 830 · 120FPS)") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GpuShaderMode.entries.forEach { shader ->
-                            val selected = settings.gpuShaderMode == shader
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) tokens.accent.copy(alpha = 0.2f) else Color.Transparent)
-                                    .border(if (selected) 1.2.dp else 0.75.dp, if (selected) tokens.accent else tokens.cardBorder, RoundedCornerShape(14.dp))
-                                    .clickable { onUpdateGpuShader(shader) }.padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(shader.displayName, color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(shader.subtitle, color = tokens.textSecondary, fontSize = 11.sp)
-                                }
-                                if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = tokens.accent)
+                                Text(if (accessibilityActive) "Gestos OK" else "Accesibilidad", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -213,31 +193,19 @@ fun SettingsOverlay(
             }
 
             item {
-                SettingsCard(title = "MOTOR DINÁMICO, AUDIO ESPACIAL Y EDGE") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ToggleRow("Sonidos Espaciales UI 48kHz", settings.enableUiSounds) { onUpdateDynamicEffects(null, null, null, null, null, it) }
-                        ToggleRow("Edge Lighting OLED animado en bordes", settings.enableEdgeLighting) { onUpdateDynamicEffects(null, it, null, null, null, null) }
-                        ToggleRow("Parallax 3D con Giroscopio S25", settings.enable3DParallax) { onUpdateDynamicEffects(null, null, it, null, null, null) }
-                        ToggleRow("Isla Dinámica (Media + Pomodoro + Shizuku)", settings.enableDynamicIsland) { onUpdateDynamicEffects(null, null, null, it, null, null) }
-                        ToggleRow("Vibración Háptica Lineal Pro", settings.enableHaptics) { onUpdateDynamicEffects(null, null, null, null, it, null) }
-                    }
-                }
-            }
-
-            item {
-                SettingsCard(title = "TEMAS LIQUID GLASS & ACENTOS") {
+                SettingsCard(title = "TEMAS CLAROS CRISTAL Y ACENTOS") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemeMode.entries.forEach { mode ->
                             val selected = settings.themeMode == mode
                             Row(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) tokens.accent.copy(alpha = 0.2f) else Color.Transparent)
-                                    .border(if (selected) 1.2.dp else 0.75.dp, if (selected) tokens.accent else tokens.cardBorder, RoundedCornerShape(14.dp))
-                                    .clickable { onUpdateTheme(mode) }.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    .background(if (selected) tokens.accent.copy(alpha = 0.14f) else Color(0xFFF8FAFC))
+                                    .border(if (selected) 1.4.dp else 0.8.dp, if (selected) tokens.accent else tokens.cardBorder, RoundedCornerShape(14.dp))
+                                    .clickable { onUpdateTheme(mode) }.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(mode.displayName, color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(mode.displayName, color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     Text(mode.subtitle, color = tokens.textSecondary, fontSize = 11.sp)
                                 }
                                 if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = tokens.accent)
@@ -249,54 +217,75 @@ fun SettingsOverlay(
                                 val selected = settings.accentPreset == preset
                                 Box(
                                     modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(preset.colorHex))
-                                        .border(if (selected) 2.5.dp else 1.dp, Color.White, CircleShape)
+                                        .border(if (selected) 2.5.dp else 1.dp, Color(0xFF0F172A), CircleShape)
                                         .clickable { onUpdateAccent(preset) },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                                    if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
-                        Text("Intensidad Shader / Velo OLED: ${(settings.wallpaperScrimAlpha * 100).roundToInt()}%", color = tokens.textSecondary, fontSize = 12.sp)
+                        Text("Transparencia del cristal sobre tu fondo: ${(settings.wallpaperScrimAlpha * 100).roundToInt()}%", color = tokens.textSecondary, fontSize = 12.sp)
                         Slider(value = settings.wallpaperScrimAlpha, onValueChange = onUpdateScrim, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = tokens.accent, activeTrackColor = tokens.accent))
                     }
                 }
             }
 
             item {
-                SettingsCard(title = "CUADRÍCULA, ÍCONOS Y FILTROS") {
+                SettingsCard(title = "RELOJ, TIPOGRAFÍA Y FONDOS VIVOS GPU") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Estilo de reloj", color = tokens.textSecondary, fontSize = 12.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(ClockStyle.entries) { st -> SelectableChip(st.displayName, settings.clockStyle == st) { onUpdateClockStyle(st) } }
+                        }
+                        Text("Tipografía", color = tokens.textSecondary, fontSize = 12.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(FontStylePreset.entries) { f -> SelectableChip(f.displayName, settings.fontStyle == f) { onUpdateFontStyle(f) } }
+                        }
+                        Text("Fondo vivo luminoso GPU", color = tokens.textSecondary, fontSize = 12.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(GpuShaderMode.entries) { s -> SelectableChip(s.displayName, settings.gpuShaderMode == s) { onUpdateGpuShader(s) } }
+                        }
+                        ToggleRow("Reloj formato 24 horas", settings.use24HourClock, onUpdateUse24h)
+                    }
+                }
+            }
+
+            item {
+                SettingsCard(title = "EFECTOS, AUDIO Y CUADRÍCULA") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ToggleRow("Sonidos Espaciales UI 48kHz", settings.enableUiSounds) { onUpdateDynamicEffects(null, null, null, null, null, it) }
+                        ToggleRow("Parallax 3D suave con Giroscopio", settings.enable3DParallax) { onUpdateDynamicEffects(null, null, it, null, null, null) }
+                        ToggleRow("Borde luminoso animado", settings.enableEdgeLighting) { onUpdateDynamicEffects(null, it, null, null, null, null) }
+                        ToggleRow("Vibración Háptica Pro", settings.enableHaptics) { onUpdateDynamicEffects(null, null, null, null, it, null) }
                         Text("Columnas del cajón: ${settings.drawerColumns}", color = tokens.textPrimary, fontSize = 13.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(3, 4, 5, 6).forEach { cols -> SelectableChip("${cols}×", settings.drawerColumns == cols, Modifier.weight(1f)) { onUpdateColumns(cols) } }
                         }
-                        Text("Filtro visual de íconos", color = tokens.textPrimary, fontSize = 13.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IconTintMode.entries.forEach { tint -> SelectableChip(tint.displayName, settings.iconTintMode == tint, Modifier.weight(1f)) { onUpdateIconTint(tint) } }
-                        }
-                        Text("Tamaño de íconos: ${settings.iconSizeDp}dp", color = tokens.textPrimary, fontSize = 13.sp)
-                        Slider(value = settings.iconSizeDp.toFloat(), onValueChange = { onUpdateIconSize(it.roundToInt()) }, valueRange = 42f..64f, steps = 5, colors = SliderDefaults.colors(thumbColor = tokens.accent, activeTrackColor = tokens.accent))
-                        Text("Estilo de íconos", color = tokens.textPrimary, fontSize = 13.sp)
+                        Text("Forma de íconos", color = tokens.textPrimary, fontSize = 13.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(IconShapeStyle.entries) { style -> SelectableChip(style.displayName, settings.iconShape == style) { onUpdateIconShape(style) } }
                         }
+                        Text("Filtro de íconos", color = tokens.textPrimary, fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconTintMode.entries.forEach { tint -> SelectableChip(tint.displayName, settings.iconTintMode == tint, Modifier.weight(1f)) { onUpdateIconTint(tint) } }
+                        }
+                        Slider(value = settings.iconSizeDp.toFloat(), onValueChange = { onUpdateIconSize(it.roundToInt()) }, valueRange = 44f..64f, steps = 4, colors = SliderDefaults.colors(thumbColor = tokens.accent, activeTrackColor = tokens.accent))
                         ToggleRow("Mostrar nombres de apps", settings.showAppLabels, onUpdateShowLabels)
                     }
                 }
             }
 
             item {
-                SettingsCard(title = "CLIMA, S-PEN, GESTOS Y BÓVEDA") {
+                SettingsCard(title = "CLIMA, GESTOS Y BÓVEDA PRIVADA") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ToggleRow("Widget de Clima en vivo", settings.showWeatherWidget) { onUpdateWidgets(null, it, null, null, null) }
-                        ToggleRow("Orbe flotante Air Command S-Pen", settings.showSPenPill) { onUpdateWidgets(null, null, null, null, it) }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(value = cityInput, onValueChange = { cityInput = it }, label = { Text("Ciudad del clima") }, leadingIcon = { Icon(Icons.Rounded.LocationCity, contentDescription = null) }, singleLine = true, modifier = Modifier.weight(1f))
-                            Button(onClick = { onUpdateWeatherCity(cityInput) }, colors = ButtonDefaults.buttonColors(containerColor = tokens.accent, contentColor = Color.Black)) { Text("Guardar") }
+                            Button(onClick = { onUpdateWeatherCity(cityInput) }, colors = ButtonDefaults.buttonColors(containerColor = tokens.accent, contentColor = Color.White)) { Text("Guardar") }
                         }
                         GestureSelectorRow("Doble toque en inicio", settings.doubleTapAction) { onUpdateGestures(it, null, null, null) }
                         GestureSelectorRow("Deslizar hacia abajo", settings.swipeDownAction) { onUpdateGestures(null, it, null, null) }
-                        ToggleRow("Desbloqueo con Huella Ultrasónica", settings.biometricVaultEnabled, onUpdateBiometricVault)
+                        ToggleRow("Desbloqueo de Bóveda con Huella", settings.biometricVaultEnabled, onUpdateBiometricVault)
                     }
                 }
             }
@@ -309,7 +298,7 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
     val tokens = LocalTitaniumTokens.current
     LiquidGlassCard(cornerRadius = 22.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(title, color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
             content()
         }
     }
@@ -329,12 +318,12 @@ private fun SelectableChip(label: String, selected: Boolean, modifier: Modifier 
     val tokens = LocalTitaniumTokens.current
     Box(
         modifier = modifier.clip(RoundedCornerShape(14.dp))
-            .background(if (selected) tokens.accent.copy(alpha = 0.24f) else Color.Transparent)
-            .border(if (selected) 1.2.dp else 0.75.dp, if (selected) tokens.accent else tokens.cardBorder, RoundedCornerShape(14.dp))
-            .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 8.dp),
+            .background(if (selected) tokens.accent else Color(0xFFF1F5F9))
+            .border(1.dp, if (selected) tokens.accent else tokens.cardBorder, RoundedCornerShape(14.dp))
+            .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = if (selected) tokens.textPrimary else tokens.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = if (selected) Color.White else tokens.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -343,7 +332,8 @@ private fun GestureSelectorRow(title: String, current: GestureAction, onSelect: 
     val tokens = LocalTitaniumTokens.current
     val options = GestureAction.entries
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(0.75.dp, tokens.cardBorder, RoundedCornerShape(12.dp))
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF8FAFC))
+            .border(0.8.dp, tokens.cardBorder, RoundedCornerShape(12.dp))
             .clickable { onSelect(options[(options.indexOf(current) + 1) % options.size]) }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

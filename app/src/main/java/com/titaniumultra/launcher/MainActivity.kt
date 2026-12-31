@@ -1,6 +1,7 @@
 package com.titaniumultra.launcher
 
 import android.app.Activity
+import android.app.role.RoleManager
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -44,6 +45,7 @@ import com.titaniumultra.launcher.ui.components.AccessibilityPermissionDialog
 import com.titaniumultra.launcher.ui.components.AppContextMenuDialog
 import com.titaniumultra.launcher.ui.screens.AppDrawerOverlay
 import com.titaniumultra.launcher.ui.screens.HomeScreen
+import com.titaniumultra.launcher.ui.screens.LauncherLockOverlay
 import com.titaniumultra.launcher.ui.screens.PrivateVaultOverlay
 import com.titaniumultra.launcher.ui.screens.SPenAirCommandOverlay
 import com.titaniumultra.launcher.ui.screens.SPenQuickNoteOverlay
@@ -63,6 +65,12 @@ class MainActivity : FragmentActivity() {
     private lateinit var appWidgetManager: AppWidgetManager
     private lateinit var appWidgetHost: AppWidgetHost
     private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    private val roleHomeLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.checkDefaultHomeStatus()
+    }
 
     private val configureWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -100,9 +108,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Bright Light status & navigation bars with crisp dark icons
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
 
         appWidgetManager = AppWidgetManager.getInstance(applicationContext)
@@ -121,6 +130,7 @@ class MainActivity : FragmentActivity() {
                     viewModel = viewModel,
                     appWidgetHost = appWidgetHost,
                     appWidgetManager = appWidgetManager,
+                    onRequestRoleHome = ::requestHomeRole,
                     onRequestAddWidget = ::launchWidgetPicker,
                     onRemoveHostedWidget = { id ->
                         appWidgetHost.deleteAppWidgetId(id)
@@ -128,6 +138,19 @@ class MainActivity : FragmentActivity() {
                     }
                 )
             }
+        }
+    }
+
+    private fun requestHomeRole() {
+        val rm = getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+            runCatching {
+                roleHomeLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+            }.onFailure {
+                viewModel.openHomeLauncherSettings()
+            }
+        } else {
+            viewModel.openHomeLauncherSettings()
         }
     }
 
@@ -157,6 +180,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         viewModel.reloadApps()
         viewModel.refreshShizuku()
+        viewModel.enforceLockOnResumeIfEnabled()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -188,6 +212,7 @@ private fun TitaniumLauncherRoot(
     viewModel: LauncherViewModel,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
+    onRequestRoleHome: () -> Unit,
     onRequestAddWidget: () -> Unit,
     onRemoveHostedWidget: (Int) -> Unit
 ) {
@@ -338,6 +363,23 @@ private fun TitaniumLauncherRoot(
         }
 
         AnimatedVisibility(
+            visible = uiState.activeOverlay == LauncherOverlay.LauncherLockPanel,
+            enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it / 3 }) + fadeOut()
+        ) {
+            LauncherLockOverlay(
+                uiState = uiState,
+                onToggleLauncherLock = { enabled -> viewModel.setLauncherLock(enabled, onRequestRoleHome) },
+                onToggleFreezeSamsung = viewModel::setFreezeSamsungHome,
+                onRequestRoleHome = onRequestRoleHome,
+                onSwitchBackToSamsung = viewModel::switchBackToSamsungLauncher,
+                onOpenHomeSettings = viewModel::openHomeLauncherSettings,
+                onOpenShizuku = { viewModel.openOverlay(LauncherOverlay.ShizukuCenter) },
+                onClose = viewModel::closeOverlays
+            )
+        }
+
+        AnimatedVisibility(
             visible = uiState.activeOverlay == LauncherOverlay.PrivateVault,
             enter = fadeIn(),
             exit = fadeOut()
@@ -386,6 +428,7 @@ private fun TitaniumLauncherRoot(
                 onUpdateWeatherCity = viewModel::updateWeatherCity,
                 onUpdateGestures = viewModel::updateGestures,
                 onUpdateBiometricVault = viewModel::setBiometricVaultEnabled,
+                onOpenLauncherLock = { viewModel.openOverlay(LauncherOverlay.LauncherLockPanel) },
                 onOpenWallpaperGallery = { viewModel.openOverlay(LauncherOverlay.WallpaperGallery) },
                 onOpenShizukuCenter = { viewModel.openOverlay(LauncherOverlay.ShizukuCenter) },
                 onOpenHomeSettings = viewModel::openHomeLauncherSettings,
@@ -438,7 +481,7 @@ private fun TitaniumLauncherRoot(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(tokens.islandSurface)
-                        .border(1.dp, tokens.accent.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                        .border(1.dp, tokens.accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
